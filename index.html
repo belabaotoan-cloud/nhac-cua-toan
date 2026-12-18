@@ -251,6 +251,10 @@ body.has-mini .page{padding-bottom:calc(186px + var(--sb))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 body.np-open .toast,body.np-open .prog{bottom:auto;top:calc(64px + var(--st))}
+.medisc{display:block;width:72px;height:72px;border-radius:50%;margin:4px 0 2px;background:repeating-radial-gradient(circle,#0e0e11 0 1.2px,#1d1d22 1.2px 2.4px);box-shadow:0 10px 26px -8px var(--c1),0 0 0 1px rgba(255,255,255,.06);position:relative;animation:spin 3.6s linear infinite;animation-play-state:paused}
+.medisc i{position:absolute;inset:24%;border-radius:50%;background:url(me.jpg) center/cover;box-shadow:0 0 0 2px #050506}
+.medisc::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#e8e8ec}
+body.is-playing .medisc{animation-play-state:running}
 
 </style>
 </head>
@@ -1064,7 +1068,7 @@ const btnAdd = '<button class="gbtn icon" data-act="add" aria-label="Thêm nhạ
 const btnStudio = '<button class="gbtn icon" data-act="studio" aria-label="Theme Studio">' + IC.sliders + '</button>';
 function vHome() {
   const all = [...SONGS.values()]; const total = all.reduce((s, x) => s + (x.size || 0), 0);
-  let h = pageHead(greet(), all.length ? all.length + ' bài trong máy, ' + mb(total) : 'Thư viện nhạc riêng của bạn', btnStudio + btnAdd);
+  let h = '<button class="medisc" data-act="openplayer" aria-label="Mở màn hình đang phát"><i></i></button>' + pageHead(greet(), all.length ? all.length + ' bài trong máy, ' + mb(total) : 'Thư viện nhạc riêng của bạn', btnStudio + btnAdd);
   if (!all.length) return h + '<section class="hero glass"><div class="hero-art"></div><h2>Thư viện đang trống</h2><p>Thêm file MP3, M4A, FLAC hoặc WAV từ app Tệp. Có file lời .lrc cùng tên thì chọn kèm luôn, app sẽ tự gắn lời.</p><div class="hero-b"><button class="pbtn" data-act="add">' + IC.plus + 'Thêm nhạc</button><button class="gbtn" data-act="demos">' + IC.spark + 'Tạo 4 bài mẫu</button></div><p class="small muted">Bài mẫu do app tự tạo ngay trên máy, có lời và ảnh bìa để bạn thử giao diện. Xóa lúc nào cũng được.</p></section>';
   const recent = all.filter(m => m.last).sort((a, b) => b.last - a.last).slice(0, 6);
   const fresh = all.slice().sort((a, b) => b.added - a.added).slice(0, 6);
@@ -1242,7 +1246,7 @@ function closeNP() {
   spring('np', null, H, x => { np.style.transform = 'translate3d(0,' + x + 'px,0)'; }, () => { if (!OPEN) { np.hidden = true; np.setAttribute('aria-hidden', 'true'); np.innerHTML = ''; } });
 }
 function onSongChange() { setMesh(); renderMini(); if (OPEN) buildNP(); softPage(); LYRC = null; lyrIdx = -1; }
-function onPlayState() { renderMini(); updateNP(); const eqs = document.querySelectorAll('#page .eq'); eqs.forEach(e => e.classList.toggle('paused', audio.paused)); }
+function onPlayState() { document.body.classList.toggle('is-playing', !audio.paused); renderMini(); updateNP(); const eqs = document.querySelectorAll('#page .eq'); eqs.forEach(e => e.classList.toggle('paused', audio.paused)); }
 
 /* ================= sheets ================= */
 function sheet(html, onWire, cls, noAnim) {
