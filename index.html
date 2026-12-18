@@ -255,6 +255,8 @@ body.np-open .toast,body.np-open .prog{bottom:auto;top:calc(64px + var(--st))}
 .medisc i{position:absolute;inset:24%;border-radius:50%;background:url(me.jpg) center/cover;box-shadow:0 0 0 2px #050506}
 .medisc::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#e8e8ec}
 body.is-playing .medisc{animation-play-state:running}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--st));z-index:40;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;background:rgba(30,30,34,.85)}
+.upd .pbtn{min-height:36px;padding:0 14px;font-size:14px}
 
 </style>
 </head>
@@ -1376,6 +1378,24 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveP
 window.addEventListener('pagehide', saveP);
 window.addEventListener('resize', () => { if (!OPEN) return; const np = $('#np'); np.style.transform = 'translate3d(0,0,0)'; });
 
+/* ================= updates ================= */
+const APP_VERSION = '20261218-210739';
+let lastCheck = 0;
+function checkUpdate() {
+  if (location.protocol !== 'https:' || Date.now() - lastCheck < 600000) return; lastCheck = Date.now();
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => { if (v && v.v && v.v !== APP_VERSION) showUpdate(); }).catch(() => {});
+}
+function showUpdate() {
+  if ($('#upd')) return; const d = document.createElement('div'); d.id = 'upd'; d.className = 'upd glass'; d.setAttribute('role', 'status');
+  d.innerHTML = '<span>Có bản mới của app</span><button class="pbtn" data-act="doupdate">Cập nhật</button>'; document.body.appendChild(d);
+}
+ACT.doupdate = async () => {
+  const b = $('#upd button'); if (b) b.textContent = 'Đang cập nhật…'; saveP();
+  try { if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } if (navigator.serviceWorker) { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } } catch (e) {}
+  location.reload();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+
 /* ================= boot ================= */
 function shell() {
   $('#app').innerHTML = '<div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div><main id="page" class="page"></main><div id="mini" class="mini-wrap"></div>' +
@@ -1393,6 +1413,7 @@ Scene.setBeat(() => { const m = cur(); return { bpm: (m && m.feat && m.feat.bpm)
   if (cur()) await loadSong(P.queue[P.qi], false, P.pos || 0);
   queueAnalysis([...SONGS.values()].filter(m => !m.feat).map(m => m.id), false);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  setTimeout(checkUpdate, 2500);
 })();
 }
 
