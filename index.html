@@ -209,7 +209,10 @@ body.has-mini .page{padding-bottom:calc(186px + var(--sb))}
 .ly.on{opacity:1;filter:none;font-size:24px;text-shadow:0 0 22px rgba(255,255,255,.35)}
 .ly.past{opacity:.2}
 .lyr-box:not(.synced) .ly{opacity:.88;filter:none;font-size:19px;cursor:default}
-.lyr-note{position:absolute;bottom:0;left:0;right:0;font-size:12px;color:var(--muted)}
+.lyr-note{position:absolute;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.lyr-note>button{min-height:32px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ink);background:var(--glass-bg);border:1px solid var(--glass-bd)}
+.lyr-note.unsync{flex-direction:column;align-items:flex-start;gap:10px;font-size:13px;padding:14px 0 2px;background:var(--bg);box-shadow:0 -24px 24px var(--bg)}
+.lyr-note.unsync .pbtn{min-height:44px;padding:0 18px;font-size:15px}
 .nolyr{text-align:center;max-width:300px}
 .nolyr p{color:var(--muted);margin-bottom:8px}.nolyr p:first-child{color:var(--ink);font:700 20px var(--disp)}
 .nolyr .gbtn{margin-top:8px}
@@ -257,6 +260,29 @@ body.np-open .toast,body.np-open .prog{bottom:auto;top:calc(64px + var(--st))}
 body.is-playing .medisc{animation-play-state:running}
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + var(--st));z-index:40;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;background:rgba(30,30,34,.85)}
 .upd .pbtn{min-height:36px;padding:0 14px;font-size:14px}
+
+.ts{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + var(--st)) 20px calc(22px + var(--sb));gap:14px}
+.ts::before{content:"";position:absolute;inset:-20%;z-index:-1;background:radial-gradient(60% 40% at 30% 20%,var(--c1),transparent 70%),radial-gradient(50% 40% at 80% 70%,var(--c2),transparent 70%);opacity:.35;filter:blur(40px)}
+.ts-h{display:flex;align-items:center;gap:12px}
+.ts-h>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}
+.ts-h b{font:700 16px var(--disp)}.ts-h span{font-size:13px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbtn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.ts-c{min-width:62px;text-align:right;font:600 14px var(--mono);color:var(--muted)}
+.ts-tip{font-size:14px;color:var(--muted);text-align:center;max-width:40ch;margin:0 auto}.ts-tip b{color:var(--ink)}
+.ts-lines{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0;overflow:hidden}
+.ts-lines p{font:700 20px/1.3 var(--disp);letter-spacing:-.015em;opacity:.35;transition:opacity .25s}
+.ts-lines .done{opacity:.18;font-size:17px}
+.ts-lines .now{opacity:1;font-size:27px;text-shadow:0 0 24px rgba(255,255,255,.3);padding-left:14px;border-left:3px solid var(--c1)}
+.ts-lines .far{opacity:.2}
+.ts-time{display:flex;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--muted)}
+.ts-time i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}.ts-time b{display:block;height:100%;width:0;background:var(--ink)}
+.ts-tap{min-height:120px;border-radius:28px;font:700 22px var(--disp);color:#08080A;background:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.4);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.ts-tap:active{transform:scale(.97)}
+.ts-tap.hit{animation:tshit .35s}
+@keyframes tshit{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
+.ts-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ts-row svg{width:16px;height:16px}
+@media (prefers-reduced-motion:reduce){.ts-tap.hit{animation:none}}
 
 </style>
 </head>
@@ -998,7 +1024,7 @@ audio.addEventListener('timeupdate', () => {
   if (now - lastSave > 4000) { lastSave = now; saveP(); try { if (navigator.mediaSession && navigator.mediaSession.setPositionState && isFinite(audio.duration)) navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {} }
   paintTime();
 });
-audio.addEventListener('ended', () => next(true));
+audio.addEventListener('ended', () => { if (TS) { tsEnded(); return; } next(true); });
 audio.addEventListener('play', onPlayState); audio.addEventListener('pause', () => { saveP(); onPlayState(); });
 audio.addEventListener('loadedmetadata', () => { const m = SONGS.get(curId); if (m && isFinite(audio.duration) && Math.abs((m.dur || 0) - audio.duration) > 1) { m.dur = audio.duration; DB.putMeta(m).catch(() => {}); } paintTime(); });
 audio.addEventListener('error', () => { if (curUrl && audio.src === curUrl) toast('Không phát được file này.'); });
@@ -1169,7 +1195,7 @@ function buildNP() {
 function lyricsHtml(m) {
   const L = parseLyrics(m.lrc);
   if (!L) return '<div class="nolyr"><p>Bài này chưa có lời.</p><p class="small">Bạn có file lời .lrc (có mốc thời gian) hoặc .txt thì thêm vào đây.</p><button class="gbtn" data-act="addlyr" data-id="' + m.id + '">' + IC.file + 'Thêm file lời</button></div>';
-  return '<div class="lyr-box' + (L.synced ? ' synced' : '') + '" id="lyr"><div class="lyr-pad"></div>' + L.lines.map((l, i) => '<p class="ly" data-i="' + i + '"' + (L.synced ? ' data-act="lyseek" data-t="' + l.t + '"' : '') + '>' + (esc(l.x) || '♪') + '</p>').join('') + '<div class="lyr-pad"></div></div>' + (L.synced ? '' : '<p class="lyr-note">Lời không có mốc thời gian nên không tự chạy theo nhạc.</p>');
+  return '<div class="lyr-box' + (L.synced ? ' synced' : '') + '" id="lyr"><div class="lyr-pad"></div>' + L.lines.map((l, i) => '<p class="ly" data-i="' + i + '"' + (L.synced ? ' data-act="lyseek" data-t="' + l.t + '"' : '') + '>' + (esc(l.x) || '♪') + '</p>').join('') + '<div class="lyr-pad"></div></div>' + (L.synced ? '<div class="lyr-note"><span>Lời bị lệch?</span><button data-act="lyshift" data-d="-0.5">Hiện sớm hơn</button><button data-act="lyshift" data-d="0.5">Hiện trễ hơn</button><button data-act="tapsync" data-id="' + m.id + '">Gắn lại</button></div>' : '<div class="lyr-note unsync"><span>Lời chưa có mốc thời gian nên chưa chạy theo nhạc.</span><button class="pbtn" data-act="tapsync" data-id="' + m.id + '">' + IC.mic + 'Gắn lời theo nhạc</button></div>');
 }
 let lyrIdx = -1, lyrHold = 0, LYRC = null;
 function syncLyrics(force) {
@@ -1275,7 +1301,7 @@ function songMenu(id) {
   sheet('<div class="sh-head"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><div><h3>' + esc(m.title) + '</h3><p class="muted small">' + esc(m.artist || 'Không rõ ca sĩ') + '</p></div></div>' +
     '<button class="opt" data-act="m-next">' + IC.nextup + 'Phát tiếp theo</button><button class="opt" data-act="m-addlist">' + IC.listadd + 'Thêm vào playlist</button>' +
     (SUB && SUB.type === 'list' && TAB === 'lib' && !OPEN ? '<button class="opt" data-act="m-rmlist">' + IC.x + 'Bỏ khỏi playlist này</button>' : '') +
-    '<button class="opt" data-act="m-mood">' + IC.spark + 'Đổi mood (đang là ' + (MOODS[m.mood] || MOODS.chill).name + ')</button><button class="opt" data-act="addlyr" data-id="' + m.id + '">' + IC.file + (m.lrc ? 'Thay file lời bài hát' : 'Thêm file lời bài hát') + '</button>' +
+    '<button class="opt" data-act="m-mood">' + IC.spark + 'Đổi mood (đang là ' + (MOODS[m.mood] || MOODS.chill).name + ')</button><button class="opt" data-act="addlyr" data-id="' + m.id + '">' + IC.file + (m.lrc ? 'Thay file lời bài hát' : 'Thêm file lời bài hát') + '</button>' + (m.lrc ? '<button class="opt" data-act="tapsync" data-id="' + m.id + '">' + IC.mic + 'Gắn lời theo nhạc</button>' : '') +
     '<button class="opt" data-act="m-edit">' + IC.edit + 'Sửa tên bài, ca sĩ</button><button class="opt danger" data-act="m-del">' + IC.trash + 'Xóa khỏi máy</button>');
 }
 function moodSheet(id) {
@@ -1338,6 +1364,8 @@ const ACT = {
   lyrics: () => { LYR = !LYR; lyrIdx = -1; buildNP(); },
   lyseek: el => { audio.currentTime = +el.dataset.t; lyrHold = 0; if (audio.paused) toggle(); },
   addlyr: el => { closeSheet(); pickLyrics(el.dataset.id); },
+  tapsync: el => { closeSheet(); tapSync(el.dataset.id); },
+  lyshift: async el => { const m = cur(); const L = m && parseLyrics(m.lrc); if (!L || !L.synced) return; const d = +el.dataset.d; m.lrc = toLrc(L.lines.map(l => ({ t: Math.max(0, l.t + d), x: l.x }))); await DB.putMeta(m).catch(() => {}); LYRC = null; syncLyrics(true); toast(d < 0 ? 'Lời sẽ hiện sớm hơn 0,5 giây.' : 'Lời sẽ hiện trễ hơn 0,5 giây.'); },
   signal: () => signalPop(),
   th: el => { const k = el.dataset.k; let v = el.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false; TH[k] = v; saveTH(); if (OPEN) buildNP(); studioSheet(true); },
   sleep: () => sheet('<h3>Hẹn giờ tắt nhạc</h3>' + [[15, '15 phút'], [30, '30 phút'], [45, '45 phút'], [60, '1 tiếng'], ['end', 'Hết bài đang phát']].map(([v, l]) => '<button class="opt" data-act="setsleep" data-v="' + v + '">' + IC.moon + l + '</button>').join('') + (sleepAt || sleepEnd ? '<button class="opt danger" data-act="setsleep" data-v="0">' + IC.x + 'Hủy hẹn giờ</button>' : '')),
@@ -1378,8 +1406,50 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveP
 window.addEventListener('pagehide', saveP);
 window.addEventListener('resize', () => { if (!OPEN) return; const np = $('#np'); np.style.transform = 'translate3d(0,0,0)'; });
 
+/* ================= tap-to-sync lyrics ================= */
+const fmtTs = t => t > 0 ? fmt(t) : '0:00';
+const LAG = 0.3; // reaction time subtracted from each tap
+let TS = null;
+function toLrc(lines) { const f = t => { const cs = Math.round(t * 100); return String(Math.floor(cs / 6000)).padStart(2, '0') + ':' + String(Math.floor(cs / 100) % 60).padStart(2, '0') + '.' + String(cs % 100).padStart(2, '0'); }; return lines.map(l => '[' + f(l.t) + ']' + l.x).join('\n') + '\n'; }
+function tapSync(id) {
+  const m = SONGS.get(id); const L = m && parseLyrics(m.lrc); if (!L) { toast('Bài này chưa có lời. Thêm file lời trước nhé.'); return; }
+  const lines = L.lines.map(l => l.x).filter(x => x && x.trim());
+  if (!lines.length) { toast('File lời này không có câu nào.'); return; }
+  TS = { id, lines, times: [], raf: 0 };
+  const o = document.createElement('div'); o.className = 'ts'; o.id = 'ts'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+  o.innerHTML = '<header class="ts-h"><button class="gbtn sm" data-act="tscancel">Hủy</button><div><b>Gắn lời theo nhạc</b><span>' + esc(m.title) + '</span></div><span class="ts-c" id="tsc"></span></header>' +
+    '<p class="ts-tip">Nghe nhạc và bấm nút to mỗi khi ca sĩ <b>bắt đầu hát</b> câu đang sáng. Bấm hụt thì bấm Lùi lại.</p>' +
+    '<div class="ts-lines" id="tsl"></div>' +
+    '<div class="ts-time"><span id="tst">0:00</span><i><b id="tsb"></b></i><span id="tsd">' + fmtTs(m.dur || 0) + '</span></div>' +
+    '<button class="ts-tap" data-act="tstap" id="tstap">Câu này bắt đầu</button>' +
+    '<div class="ts-row"><button class="gbtn" data-act="tsundo">' + IC.prev + 'Lùi lại</button><button class="gbtn" data-act="tspause" id="tsp">Tạm dừng</button></div>';
+  document.body.appendChild(o);
+  const go = () => { try { audio.currentTime = 0; } catch (e) {} intent = true; audio.muted = false; audio.play().catch(() => {}); };
+  if (curId !== id) { const qi = P.queue.indexOf(id); if (qi >= 0) { P.qi = qi; loadSong(id, true, 0); } else playIds([id], 0, { src: 'Gắn lời' }); } else go();
+  tsRender(); const loop = () => { if (!TS) return; tsClock(); TS.raf = requestAnimationFrame(loop); }; loop();
+}
+function tsRender() {
+  const { lines, times } = TS; const i = times.length; const el = $('#tsl'); if (!el) return;
+  const row = (k, c) => k >= 0 && k < lines.length ? '<p class="' + c + '">' + esc(lines[k]) + '</p>' : '<p class="' + c + ' blank">&nbsp;</p>';
+  el.innerHTML = row(i - 1, 'done') + row(i, 'now') + row(i + 1, 'up') + row(i + 2, 'up far');
+  $('#tsc').textContent = Math.min(i + 1, lines.length) + '/' + lines.length;
+}
+function tsClock() { const t = audio.currentTime || 0, d = audio.duration || 0; const a = $('#tst'); if (!a) return; a.textContent = fmtTs(t); if (d) { $('#tsd').textContent = fmtTs(d); $('#tsb').style.width = (t / d * 100) + '%'; } const p = $('#tsp'); if (p) p.textContent = audio.paused ? 'Phát tiếp' : 'Tạm dừng'; }
+function tsClose() { if (!TS) return; cancelAnimationFrame(TS.raf); TS = null; const o = $('#ts'); if (o) o.remove(); }
+async function tsFinish() {
+  const m = SONGS.get(TS.id); let prev = -1;
+  const out = TS.lines.map((x, k) => { let t = Math.max(0, TS.times[k] - LAG); if (t <= prev) t = prev + 0.05; prev = t; return { t, x }; });
+  m.lrc = toLrc(out); await DB.putMeta(m).catch(() => {}); LYRC = null; tsClose();
+  toast('Xong! Lời sẽ chạy theo nhạc.'); LYR = true; lyrIdx = -1; if (OPEN && cur() === m) buildNP(); else openNP();
+}
+function tsEnded() { if (!TS) return; toast('Hết bài mà chưa gắn xong. Bấm Lùi lại hoặc Hủy.'); }
+ACT.tstap = () => { if (!TS) return; if (audio.paused) { intent = true; audio.play().catch(() => {}); return; } TS.times.push(audio.currentTime || 0); const b = $('#tstap'); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } if (TS.times.length >= TS.lines.length) tsFinish(); else tsRender(); };
+ACT.tsundo = () => { if (!TS || !TS.times.length) { try { audio.currentTime = 0; } catch (e) {} return; } TS.times.pop(); const back = TS.times.length ? TS.times[TS.times.length - 1] : 0; try { audio.currentTime = Math.max(0, back - 1); } catch (e) {} if (audio.paused) { intent = true; audio.play().catch(() => {}); } tsRender(); };
+ACT.tspause = () => { if (audio.paused) { intent = true; audio.play().catch(() => {}); } else { intent = false; audio.pause(); } };
+ACT.tscancel = () => tsClose();
+
 /* ================= updates ================= */
-const APP_VERSION = '20261218-210739';
+const APP_VERSION = '20261218-214707';
 let lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:' || Date.now() - lastCheck < 600000) return; lastCheck = Date.now();
