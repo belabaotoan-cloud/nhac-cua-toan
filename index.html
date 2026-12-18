@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nhạc của Toàn</title>
+<meta name="claude:search" content="Nhạc của Toàn is a personal lossless music player app for an iPhone that plays the user's own MP3, M4A, FLAC and WAV files offline. It has a dark OLED look with frosted glass panels and a slowly moving colour gradient taken from each album cover, four now-playing styles (glass cover, spinning vinyl with tonearm, full-bleed art, animated mood scene), a waveform seek bar, synced lyrics, and a theme studio.">
+<meta name="theme-color" content="#08080A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nhạc của Toàn">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080A;--ink:#F5F5F7;--muted:rgba(245,245,247,.62);--faint:rgba(245,245,247,.38);--line:rgba(255,255,255,.08);
+  --glass-bg:rgba(255,255,255,.06);--glass-bd:rgba(255,255,255,.12);--blur:40px;--mesh-op:.4;--shadow:0 24px 48px -12px rgba(0,0,0,.7);
+  --c1:#7a3cff;--c2:#2be4ff;--c3:#ff2fb3;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--disp:var(--sans);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+  color-scheme:dark;
+}
+:root[data-font=serif]{--disp:"Playfair Display",Georgia,"Times New Roman",serif}
+:root[data-glass=low]{--glass-bg:rgba(255,255,255,.04);--blur:14px;--mesh-op:.26}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:400 16px/1.45 var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip}
+body.np-open{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible,[role=slider]:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:10px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.f{fill:currentColor;stroke:none}
+h1,h2,h3,p{margin:0}
+.muted{color:var(--muted)}.small{font-size:13.5px}.pad{padding:18px 4px}
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:blur(var(--blur)) saturate(150%);backdrop-filter:blur(var(--blur)) saturate(150%);border:1px solid var(--glass-bd);box-shadow:var(--shadow)}
+
+.mesh{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.mesh i,.np-mesh i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;opacity:var(--mesh-op);-webkit-mask-image:radial-gradient(circle at center,#000 0,rgba(0,0,0,.55) 35%,transparent 66%);mask-image:radial-gradient(circle at center,#000 0,rgba(0,0,0,.55) 35%,transparent 66%);transition:background-color 1.4s ease;will-change:transform}
+.mesh i:nth-child(1),.np-mesh i:nth-child(1){background-color:var(--c1);left:-30vmax;top:-30vmax;animation:f1 26s ease-in-out infinite alternate}
+.mesh i:nth-child(2),.np-mesh i:nth-child(2){background-color:var(--c2);right:-35vmax;top:5vmax;animation:f2 31s ease-in-out infinite alternate}
+.mesh i:nth-child(3),.np-mesh i:nth-child(3){background-color:var(--c3);left:-10vmax;bottom:-45vmax;animation:f3 23s ease-in-out infinite alternate}
+@keyframes f1{to{transform:translate(18vmax,22vmax) scale(1.15)}}
+@keyframes f2{to{transform:translate(-20vmax,18vmax) scale(.9)}}
+@keyframes f3{to{transform:translate(14vmax,-22vmax) scale(1.2)}}
+
+.page{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:calc(18px + var(--st)) 18px calc(110px + var(--sb))}
+body.has-mini .page{padding-bottom:calc(186px + var(--sb))}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:10px 0 6px}
+.ph h1{font:800 30px/1.1 var(--disp);letter-spacing:-.025em}
+.ph p{color:var(--muted);font-size:14px;margin-top:6px}
+.ph-b{display:flex;gap:8px;flex:none}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;font-size:15px;background:var(--glass-bg);border:1px solid var(--glass-bd);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.gbtn.icon{width:44px;padding:0}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:700;font-size:15px;background:#fff;color:#0b0b0d}
+.pbtn svg.i{width:18px;height:18px}
+.pbtn.danger{background:#ff4d5e;color:#fff}
+.gbtn:active,.pbtn:active,.card:active,.moodc:active{transform:scale(.97)}
+
+.hero{margin-top:22px;border-radius:28px;padding:26px 22px 22px;position:relative;overflow:hidden}
+.hero-art{width:96px;height:96px;border-radius:24px;margin-bottom:18px;background:radial-gradient(circle at 25% 30%,var(--c1),transparent 60%),radial-gradient(circle at 80% 20%,var(--c2),transparent 55%),radial-gradient(circle at 55% 100%,var(--c3),transparent 60%),#111;box-shadow:0 20px 40px -14px var(--c1)}
+.hero h2{font:800 24px/1.15 var(--disp);letter-spacing:-.02em}
+.hero p{color:var(--muted);margin-top:8px}
+.hero-b{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+
+.sec{margin-top:30px}
+.sec h2{font:700 20px/1.2 var(--disp);letter-spacing:-.015em;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
+.card{display:flex;flex-direction:column;text-align:left;transition:transform .2s;width:100%}
+.cart{position:relative;aspect-ratio:1;width:100%;border-radius:20px;background-size:cover;background-position:center;display:grid;place-items:center;font:800 44px/1 var(--disp);color:rgba(255,255,255,.9);box-shadow:0 18px 36px -16px rgba(0,0,0,.8);overflow:hidden}
+.cart.big{width:132px;border-radius:22px;flex:none}
+.qb{position:absolute;top:9px;left:9px;font:500 9.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:5px 7px;border-radius:7px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff}
+.ct{font-weight:600;font-size:15px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ca{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hscroll{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:0 18px 6px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start}
+.moodc{flex:none;width:148px;height:100px;border-radius:20px;padding:14px;text-align:left;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;text-shadow:0 1px 10px rgba(0,0,0,.45);box-shadow:var(--shadow);transition:transform .2s}
+.moodc b{font:700 18px/1.1 var(--disp)}.moodc span{font-size:13px;opacity:.9}
+.hs-card{flex:none;width:148px}
+
+.seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;margin-top:12px}
+.seg button{padding:9px 16px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button.on{background:rgba(255,255,255,.16);color:var(--ink)}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 12px}
+.gsel{margin-left:auto;font:600 14px var(--sans);color:var(--ink);background:var(--glass-bg);border:1px solid var(--glass-bd);border-radius:999px;height:44px;padding:0 12px}
+.gsel option{color:#000}
+.list{border-radius:22px;padding:2px 12px}
+.row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .main{flex:1;display:flex;align-items:center;gap:12px;padding:9px 0;text-align:left}
+.art{flex:none;width:48px;height:48px;border-radius:12px;background-size:cover;background-position:center;display:grid;place-items:center;font:700 18px/1 var(--disp);color:rgba(255,255,255,.9)}
+.meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.t{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtag{font-size:11.5px;font-weight:700;color:var(--mc);margin-right:6px}
+.dur{font:500 12px var(--mono);color:var(--faint)}
+.more,.mv{width:38px;height:44px;display:grid;place-items:center;color:var(--muted);flex:none}
+.inlist .dur{display:none}
+.mv{width:32px}.mv svg.i{width:18px;height:18px}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-right:7px;vertical-align:-1px}
+.eq i{width:3px;background:#fff;border-radius:1px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+.eq.paused i{animation:none;height:4px}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.sbox{display:flex;align-items:center;gap:10px;height:54px;border-radius:18px;padding:0 16px;margin-top:14px}
+.sbox input{flex:1;border:0;background:transparent;font:17px var(--sans);color:var(--ink);outline:none;height:100%}
+.sbox input::placeholder{color:var(--faint)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 14px;padding:0 18px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:999px;font-weight:600;font-size:14px;background:var(--glass-bg);border:1px solid var(--glass-bd)}
+.chip.on{background:#fff;color:#0b0b0d}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.backl{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-weight:600;min-height:40px;margin-top:2px}
+.alhead{display:flex;gap:16px;align-items:flex-end;margin:8px 0 4px}
+.alhead h1{font:800 26px/1.1 var(--disp);letter-spacing:-.02em}
+
+.mini-wrap{position:fixed;left:0;right:0;bottom:calc(88px + var(--sb));z-index:6;padding:0 12px;pointer-events:none}
+.mini{pointer-events:auto;max-width:616px;margin:0 auto;display:flex;align-items:center;gap:4px;height:64px;padding:0 6px 0 8px;border-radius:18px;position:relative;overflow:hidden}
+.mopen{flex:1;display:flex;align-items:center;gap:12px;text-align:left;height:100%}
+.mini .art{width:46px;height:46px;border-radius:11px}
+.mctl{width:44px;height:44px;display:grid;place-items:center}
+.mctl svg{width:26px;height:26px}
+.mbar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sb));z-index:6;display:flex;gap:4px;padding:6px;border-radius:999px}
+.nav button{min-width:96px;height:56px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted)}
+.nav button.on{color:var(--ink);background:rgba(255,255,255,.12)}
+
+.np{position:fixed;inset:0;z-index:10;background:var(--bg);overflow:hidden;will-change:transform}
+.np-bg{position:absolute;inset:0;overflow:hidden}
+.np-mesh{position:absolute;inset:0}
+.np-mesh i{opacity:calc(var(--mesh-op) + .14)}
+.np-full{position:absolute;inset:-2%;background-size:cover;background-position:center}
+.slot{position:absolute;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.np-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(8,8,10,.25),transparent 20%,transparent 60%,rgba(8,8,10,.55))}
+.np[data-preset=full] .np-scrim,.np[data-preset=mood] .np-scrim{background:linear-gradient(180deg,rgba(0,0,0,.4) 0,transparent 18%,transparent 34%,rgba(8,8,10,.72) 58%,rgba(8,8,10,.94) 82%,#08080A)}
+.np.lyr .np-scrim{background:rgba(8,8,10,.55)}
+.np-in{position:relative;z-index:2;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:calc(6px + var(--st)) 22px calc(14px + var(--sb))}
+.np-top{display:flex;align-items:center;gap:2px;height:54px;flex:none}
+.nbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:999px}
+.nbtn:active{background:rgba(255,255,255,.1)}
+.np-src{flex:1;display:flex;flex-direction:column;align-items:center;line-height:1.25;min-width:0}
+.np-src span{font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.np-src b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.np-stage{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;position:relative;margin:6px 0}
+.cover-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.cover{width:min(100%,44vh,400px);aspect-ratio:1;border-radius:24px;background-size:cover;background-position:center;display:grid;place-items:center;font:800 110px/1 var(--disp);color:rgba(255,255,255,.88);box-shadow:0 40px 80px -30px var(--c1),var(--shadow);will-change:transform}
+.stage-gap{flex:1}
+.np-info{position:relative;flex:none}
+.np-title{font:800 27px/1.12 var(--disp);letter-spacing:-.025em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.np-artist{font-size:16px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-tags{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.qbadge{font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--ink);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.mchip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.mchip i{width:8px;height:8px;border-radius:50%}
+.sig{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:5;border-radius:20px;padding:16px 16px 14px;background:rgba(24,24,28,.82)}
+.sg-h{font:500 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.path{list-style:none;margin:0;padding:0}
+.path li{position:relative;padding:0 0 12px 22px;display:flex;flex-direction:column}
+.path li::before{content:"";position:absolute;left:3px;top:6px;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 10px var(--c1)}
+.path li:not(:last-child)::after{content:"";position:absolute;left:7px;top:17px;bottom:-1px;width:1px;background:rgba(255,255,255,.25)}
+.path b{font-size:13.5px}.path span{font-size:13px;color:var(--muted)}
+.sg-n{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.viz{width:100%;height:34px;margin-top:14px;display:block;flex:none}
+.wave{position:relative;height:46px;margin-top:12px;touch-action:none;cursor:pointer;flex:none}
+.wv{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
+.wv i{flex:1;background:#fff;border-radius:2px;min-height:3px}
+.wv.dim{opacity:.24}
+.wave.est .wv i{opacity:.75}
+.times{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--muted);margin-top:6px;letter-spacing:.04em;flex:none}
+.ctrls{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex:none}
+.ctrls button{width:52px;height:52px;display:grid;place-items:center;position:relative;opacity:.86}
+.ctrls svg.i{width:28px;height:28px}
+.ctrls #bshuf,.ctrls #brep{opacity:.45}
+.ctrls #bshuf svg,.ctrls #brep svg{width:22px;height:22px}
+.ctrls .on{opacity:1!important}
+.ctrls .on::after{content:"";position:absolute;bottom:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#fff}
+.ctrls .big{width:78px;height:78px;border-radius:50%;opacity:1;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 0 0 1px rgba(255,255,255,.04),0 14px 40px -8px var(--c1),inset 0 1px 0 rgba(255,255,255,.25)}
+.ctrls .big svg{width:32px;height:32px}
+.np.playing .ctrls .big{box-shadow:0 0 0 1px rgba(255,255,255,.04),0 0 46px -4px var(--c1),inset 0 1px 0 rgba(255,255,255,.25)}
+.badge{position:absolute;top:10px;right:8px;font:700 9px/14px var(--mono);background:#fff;color:#000;border-radius:7px;min-width:14px;height:14px;text-align:center}
+.np-bottom{display:flex;justify-content:space-between;margin-top:10px;flex:none}
+.np-bottom button{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);min-height:44px}
+.np-bottom button.on{color:var(--ink)}
+.np-bottom svg.i{width:19px;height:19px}
+
+.vinyl{position:relative;width:min(100%,44vh,380px);aspect-ratio:1}
+.disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#111 0 30.5%,transparent 31%),repeating-radial-gradient(circle,#0c0c0e 0 1.3px,#1c1c21 1.3px 2.6px);box-shadow:0 34px 70px -20px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.05),0 30px 80px -40px var(--c1);animation:spin 1.8s linear infinite;animation-play-state:paused}
+.np.playing .disc{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+.label{position:absolute;inset:31%;border-radius:50%;background-size:cover;background-position:center;box-shadow:0 0 0 3px #0a0a0a}
+.spindle{position:absolute;left:50%;top:50%;width:3.4%;height:3.4%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9a9aa2)}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from 25deg,transparent 0 8%,rgba(255,255,255,.08) 13%,transparent 19% 52%,rgba(255,255,255,.07) 60%,transparent 67%)}
+.arm{position:absolute;right:2%;top:-2%;width:12%;height:78%;transform-origin:50% 7%;will-change:transform;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.pivot{position:absolute;left:50%;top:0;width:72%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f4f6,#8a8a92 60%,#4a4a50)}
+.rod{position:absolute;left:50%;top:6%;width:7%;height:84%;transform:translateX(-50%);border-radius:4px;background:linear-gradient(90deg,#8d8d95,#f2f2f5 45%,#8d8d95)}
+.head{position:absolute;left:50%;bottom:0;width:46%;height:13%;transform:translateX(-35%) rotate(16deg);border-radius:4px;background:linear-gradient(180deg,#ededf1,#85858d)}
+
+.lyr-box{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 80%,transparent)}
+.lyr-box::-webkit-scrollbar{display:none}
+.lyr-pad{height:42%}
+.ly{font:700 22px/1.3 var(--disp);letter-spacing:-.015em;margin:0 0 18px;opacity:.3;filter:blur(1.5px);transition:opacity .5s,filter .5s,transform .5s,text-shadow .5s;transform-origin:0 50%;cursor:pointer}
+.ly.on{opacity:1;filter:none;font-size:24px;text-shadow:0 0 22px rgba(255,255,255,.35)}
+.ly.past{opacity:.2}
+.lyr-box:not(.synced) .ly{opacity:.88;filter:none;font-size:19px;cursor:default}
+.lyr-note{position:absolute;bottom:0;left:0;right:0;font-size:12px;color:var(--muted)}
+.nolyr{text-align:center;max-width:300px}
+.nolyr p{color:var(--muted);margin-bottom:8px}.nolyr p:first-child{color:var(--ink);font:700 20px var(--disp)}
+.nolyr .gbtn{margin-top:8px}
+
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:6px 20px calc(20px + var(--sb));max-height:86vh;overflow-y:auto;background:rgba(26,26,30,.78)}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 12px}
+.sheet h3{font:700 19px/1.2 var(--disp);letter-spacing:-.01em;margin:4px 0 6px}
+.sh-head{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 2px;border-bottom:1px solid var(--line);font-weight:500}
+.opt:last-child{border-bottom:0}
+.opt svg.i{color:var(--muted)}
+.opt.danger{color:#ff6b78}.opt.danger svg.i{color:inherit}
+.tin{width:100%;height:50px;border-radius:14px;border:1px solid var(--glass-bd);background:rgba(255,255,255,.06);color:var(--ink);font:16px var(--sans);padding:0 14px;margin:10px 0 14px}
+.sacts{display:flex;gap:10px;margin-top:12px}.sacts>*{flex:1}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.mt{min-height:100px;border-radius:18px;padding:12px;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;text-shadow:0 1px 8px rgba(0,0,0,.5);border:2px solid transparent}
+.mt b{font:700 17px var(--disp)}.mt span{font-size:12px;opacity:.92;line-height:1.3}
+.mt.on{border-color:#fff}
+.lbl{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 8px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pt{border-radius:18px;padding:8px 8px 10px;background:rgba(255,255,255,.05);border:2px solid transparent;text-align:left}
+.pt.on{border-color:#fff}
+.pt b{display:block;font-size:13.5px;margin-top:8px;padding-left:2px}
+.pv{display:block;position:relative;aspect-ratio:1.35;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 20% 20%,var(--c1),transparent 60%),radial-gradient(circle at 90% 30%,var(--c2),transparent 55%),radial-gradient(circle at 50% 110%,var(--c3),transparent 60%),#0c0c10}
+.pv i{position:absolute}
+.pv-glass i{left:32%;top:16%;width:36%;aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,var(--c2),var(--c1));box-shadow:0 8px 16px -6px #000}
+.pv-vinyl i{left:30%;top:12%;width:40%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--c1) 0 26%,#111 27%,#111 30%,#1d1d22 31% 33%,#111 34% 70%,#1d1d22 71%)}
+.pv-full{background:linear-gradient(180deg,transparent 40%,#0c0c10),linear-gradient(135deg,var(--c1),var(--c3))}
+.pv-mood{background:radial-gradient(circle at 70% 25%,#f3e27a 0 6%,transparent 7%),repeating-radial-gradient(circle at 35% 40%,#2a5599 0 4px,#16305f 4px 9px)}
+.sseg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--glass-bd)}
+.sseg button{flex:1;min-height:40px;border-radius:999px;font-weight:600;font-size:14px;color:var(--muted)}
+.sseg button.on{background:#fff;color:#0b0b0d}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(170px + var(--sb));padding:11px 16px;border-radius:16px;font-size:14px;z-index:30;max-width:88vw;background:rgba(30,30,34,.85)}
+.prog{position:fixed;left:16px;right:16px;bottom:calc(170px + var(--sb));padding:12px 16px;border-radius:18px;z-index:30;font-size:14px;max-width:560px;margin:0 auto;background:rgba(30,30,34,.85)}
+.prog small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog .bar{height:3px;background:rgba(255,255,255,.18);border-radius:2px;margin-top:8px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+body.np-open .toast,body.np-open .prog{bottom:auto;top:calc(64px + var(--st))}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="jsmediatags.min.js"></script>
+<script>
+const MOODS = {
+  suy: { name: 'Suy', scene: 'Trời đêm xoáy kiểu Van Gogh', acc: '#5b8bd6', sw: 'linear-gradient(135deg,#0c1c3e,#2f5aa0 60%,#e9cf5a)' },
+  codon: { name: 'Cô đơn', scene: 'Mưa xám, một người ngồi cúi đầu', acc: '#9aa1ab', sw: 'linear-gradient(160deg,#70757c,#2a2d32)' },
+  chill: { name: 'Chill', scene: 'Hoàng hôn lo-fi', acc: '#ef8f6c', sw: 'linear-gradient(180deg,#2b1d4e,#8a4f92 55%,#f6a86f)' },
+  langman: { name: 'Lãng mạn', scene: 'Đèn mờ ấm', acc: '#ff6f91', sw: 'radial-gradient(circle at 30% 40%,#ff9fb5,#7a1f45 60%,#2a0a1a)' },
+  vui: { name: 'Vui', scene: 'Nắng sớm, cánh hoa bay', acc: '#f0a020', sw: 'linear-gradient(180deg,#5bbcf2,#fff0c4)' },
+  soidong: { name: 'Sôi động', scene: 'Neon nhấp theo nhịp', acc: '#ff2fb3', sw: 'linear-gradient(180deg,#05020c,#3a0a5e 60%,#ff2fb3)' }
+};
+
+const Scene = (() => {
+  const cv = document.createElement('canvas'); cv.className = 'scene'; cv.setAttribute('aria-hidden', 'true');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, mood = null, S = null, raf = 0, lastT = 0, beatFn = () => ({ bpm: 120, t: 0, on: false });
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const R = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const off = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const TAU = Math.PI * 2;
+
+  /* ---------- Suy: Van Gogh-like swirling night ---------- */
+  const BLUES = ['#16305f', '#1d3f7a', '#2a5599', '#2a5599', '#3c6db0', '#3c6db0', '#5b8ccc', '#86afe0', '#b8d0ef'];
+  const YELL = ['#f3e27a', '#e9c94a', '#fff2b0', '#d9b23a', '#f7e9a0'];
+  const GRND = ['#0f2238', '#1a3350', '#22405e', '#0a1626', '#1c3b45'];
+  const gY = (s, x) => s.ground + s.H * (.022 * Math.sin(x / s.W * TAU * 1.2 + s.gp) + .012 * Math.sin(x / s.W * TAU * 3.3 + s.gp * 2));
+  function suyAng(s, x, y, t) {
+    if (y > gY(s, x)) return Math.sin(x * 0.008 + y * 0.02 + t * 0.15) * 0.35;
+    let vx = 1, vy = Math.sin(x * 0.006 + t * 0.12) * 0.5 + Math.sin(y * 0.018 + t * 0.05) * 0.3;
+    for (const v of s.vort) { const dx = x - v.x, dy = y - v.y, d2 = (dx * dx + dy * dy) / (v.r * v.r); const w = Math.exp(-d2 * 0.9) * 3.4; const a = Math.atan2(dy, dx) + v.s * Math.PI / 2; vx += Math.cos(a) * w; vy += Math.sin(a) * w; }
+    for (const st of s.lights) { const dx = x - st.x, dy = y - st.y, d2 = (dx * dx + dy * dy) / ((st.r * 3) ** 2); const w = Math.exp(-d2) * 2.6; const a = Math.atan2(dy, dx) + Math.PI / 2; vx += Math.cos(a) * w; vy += Math.sin(a) * w; }
+    return Math.atan2(vy, vx);
+  }
+  function suySpawn(s, p) {
+    p = p || {}; p.x = R(0, s.W); p.y = R(0, s.H); p.life = R(18, 60); p.w = s.sw * R(0.7, 1.3); p.g = p.y > gY(s, p.x);
+    if (p.g) p.col = pick(GRND);
+    else { let near = false; for (const st of s.lights) { if ((p.x - st.x) ** 2 + (p.y - st.y) ** 2 < (st.r * 2.6) ** 2) { near = true; break; } } p.col = near ? pick(YELL) : pick(BLUES); }
+    return p;
+  }
+  function suyStep(s, t) {
+    const sp = s.m * 0.0065; ctx.lineCap = 'round';
+    for (const p of s.parts) {
+      const a = suyAng(s, p.x, p.y, t); const nx = p.x + Math.cos(a) * sp, ny = p.y + Math.sin(a) * sp;
+      ctx.strokeStyle = p.col; ctx.lineWidth = p.w; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(nx, ny); ctx.stroke();
+      p.x = nx; p.y = ny; p.life--;
+      if (p.life <= 0 || p.x < -5 || p.x > s.W + 5 || p.y < -5 || p.y > s.H + 5 || (p.y > gY(s, p.x)) !== p.g) suySpawn(s, p);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function suyLights(s, t) {
+    for (const st of s.lights) {
+      const g = ctx.createRadialGradient(st.x, st.y, 0, st.x, st.y, st.r * 2.4); g.addColorStop(0, 'rgba(255,244,190,.55)'); g.addColorStop(1, 'rgba(255,230,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(st.x, st.y, st.r * 2.4, 0, TAU); ctx.fill();
+      ctx.lineCap = 'round';
+      for (let k = 1; k <= 3; k++) { const rr = st.r * (0.6 + k * 0.42); const n = 9 + k * 3; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + t * 0.25 * (k % 2 ? 1 : -1) + k; ctx.strokeStyle = k === 1 ? '#fff3b8' : k === 2 ? '#efd35c' : '#cfe0f5'; ctx.globalAlpha = 0.75; ctx.lineWidth = s.sw * 0.9; ctx.beginPath(); ctx.arc(st.x, st.y, rr, a0, a0 + TAU / n * 0.55); ctx.stroke(); } }
+      ctx.globalAlpha = 1; ctx.fillStyle = st.moon ? '#f6c93a' : '#fff6c8'; ctx.beginPath();
+      if (st.moon) { const r1 = st.r * .8, r2 = st.r * .68, ox = st.r * .38; ctx.arc(st.x, st.y, r1, 0, TAU, false); ctx.moveTo(st.x + ox + r2, st.y - st.r * .12); ctx.arc(st.x + ox, st.y - st.r * .12, r2, 0, TAU, true); ctx.fill('evenodd'); }
+      else { ctx.arc(st.x, st.y, st.r * .5, 0, TAU); ctx.fill(); }
+    }
+    for (const v of s.village) { ctx.fillStyle = v.on ? '#f7d26a' : '#c9a23e'; ctx.fillRect(v.x, v.y, v.w, v.w * 0.8); }
+  }
+  const suy = {
+    init() {
+      const m = Math.min(W, H);
+      const s = { W, H, m, parts: [], ground: H * 0.8, gp: R(0, TAU), sw: Math.max(2.4, m * 0.0085),
+        vort: [{ x: .38 * W, y: .36 * H, r: .27 * m, s: 1 }, { x: .74 * W, y: .22 * H, r: .15 * m, s: -1 }, { x: .14 * W, y: .2 * H, r: .11 * m, s: 1 }],
+        lights: [{ x: .12 * W, y: .1 * H, r: .03 * m }, { x: .48 * W, y: .1 * H, r: .026 * m }, { x: .6 * W, y: .45 * H, r: .026 * m }, { x: .92 * W, y: .46 * H, r: .028 * m }, { x: .24 * W, y: .58 * H, r: .022 * m }, { x: .85 * W, y: .13 * H, r: .055 * m, moon: true }],
+        village: [] };
+      for (let i = 0; i < 14; i++) { const x = R(.05, .95) * W; s.village.push({ x, y: gY(s, x) + R(.02, .1) * H, w: Math.max(2, m * .007), on: Math.random() < .5 }); }
+      ctx.fillStyle = '#0c1c3e'; ctx.fillRect(0, 0, W, H);
+      const g = ctx.createLinearGradient(0, s.ground, 0, H); g.addColorStop(0, '#13233f'); g.addColorStop(1, '#060b16'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 6) ctx.lineTo(x, gY(s, x)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      const n = Math.round(W * H / 1700); for (let i = 0; i < n; i++) s.parts.push(suySpawn(s));
+      for (let k = 0; k < 90; k++) suyStep(s, k * 0.05);
+      return s;
+    },
+    frame(s, dt, t) {
+      ctx.fillStyle = 'rgba(12,26,56,0.01)'; ctx.fillRect(0, 0, W, H);
+      suyStep(s, t); suyLights(s, t);
+      if (Math.random() < 0.02) { const v = pick(s.village); v.on = !v.on; }
+    }
+  };
+
+  /* ---------- Cô đơn: grey rain, a figure with head bowed ---------- */
+  function figure(c, x, gy, sc, col) {
+    c.fillStyle = col; c.beginPath();
+    c.moveTo(x - .04 * sc, gy);
+    c.bezierCurveTo(x - .13 * sc, gy - .2 * sc, x - .09 * sc, gy - .5 * sc, x + .04 * sc, gy - .6 * sc);
+    c.bezierCurveTo(x + .13 * sc, gy - .67 * sc, x + .27 * sc, gy - .64 * sc, x + .31 * sc, gy - .55 * sc);
+    c.bezierCurveTo(x + .35 * sc, gy - .45 * sc, x + .37 * sc, gy - .22 * sc, x + .42 * sc, gy);
+    c.closePath(); c.fill();
+    c.beginPath(); c.ellipse(x + .17 * sc, gy - .63 * sc, .1 * sc, .095 * sc, -.5, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(x + .1 * sc, gy - .7 * sc, .07 * sc, .05 * sc, -.4, 0, TAU); c.fill();
+    c.fillRect(x + .36 * sc, gy - .03 * sc, .1 * sc, .03 * sc);
+  }
+  const codon = {
+    init() {
+      const m = Math.min(W, H); const hy = H * 0.66, gy = H * 0.86, lx = W * 0.3;
+      const bg = off(W, H), c = bg.getContext('2d');
+      let g = c.createLinearGradient(0, 0, 0, hy); g.addColorStop(0, '#71767d'); g.addColorStop(1, '#3c4046'); c.fillStyle = g; c.fillRect(0, 0, W, hy);
+      for (let x = -10; x < W; ) { const w = R(.06, .16) * W, h = R(.1, .34) * H; c.fillStyle = 'rgba(38,41,46,' + R(.45, .7) + ')'; c.fillRect(x, hy - h, w, h + 2); for (let k = 0; k < 6; k++) if (Math.random() < .5) { c.fillStyle = 'rgba(215,220,226,' + R(.06, .18) + ')'; c.fillRect(x + R(.1, .8) * w, hy - h + R(.1, .9) * h, m * .008, m * .012); } x += w + R(0, .03) * W; }
+      g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, '#2c2f34'); g.addColorStop(1, '#141619'); c.fillStyle = g; c.fillRect(0, hy, W, H - hy);
+      c.fillStyle = 'rgba(160,166,174,.18)'; c.fillRect(0, gy - 1, W, 2);
+      const lh = H * 0.36; c.fillStyle = '#1b1d21'; c.fillRect(lx - m * .006, lh, m * .012, gy - lh); c.fillRect(lx - m * .006, lh, m * .07, m * .01); c.beginPath(); c.ellipse(lx + m * .07, lh + m * .015, m * .03, m * .014, 0, 0, TAU); c.fill();
+      const cx = lx + m * .07, cy = lh + m * .03;
+      g = c.createRadialGradient(cx, cy, 0, cx, cy, m * .2); g.addColorStop(0, 'rgba(235,238,242,.45)'); g.addColorStop(1, 'rgba(235,238,242,0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, m * .2, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(cx - m * .02, cy); c.lineTo(cx + m * .02, cy); c.lineTo(cx + m * .22, gy); c.lineTo(cx - m * .22, gy); c.closePath();
+      g = c.createLinearGradient(0, cy, 0, gy); g.addColorStop(0, 'rgba(225,230,235,.16)'); g.addColorStop(1, 'rgba(225,230,235,.03)'); c.fillStyle = g; c.fill();
+      g = c.createRadialGradient(cx, gy + m * .02, 0, cx, gy + m * .02, m * .2); g.addColorStop(0, 'rgba(220,225,230,.18)'); g.addColorStop(1, 'rgba(220,225,230,0)'); c.fillStyle = g; c.fillRect(cx - m * .2, gy, m * .4, m * .1);
+      const fx = W * 0.6, sc = Math.min(H * .24, W * .42);
+      figure(c, fx, gy, sc, '#121417');
+      c.save(); c.globalAlpha = .22; c.translate(0, gy * 2); c.scale(1, -1); figure(c, fx, gy, sc, '#121417'); c.restore();
+      const noise = off(96, 96), nc = noise.getContext('2d'), id = nc.createImageData(96, 96);
+      for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+      nc.putImageData(id, 0, 0);
+      const drops = []; const n = Math.round(W * H / 2600);
+      for (let i = 0; i < n; i++) drops.push({ x: R(-.1, 1.1) * W, y: R(0, H), l: R(.012, .03) * H, v: R(.9, 1.4) * H, a: R(.18, .45) });
+      return { bg, noise: ctx.createPattern(noise, 'repeat'), drops, splash: [], gy, cx, m, fog: [{ x: R(0, W), y: H * .62, r: W * .5, v: W * .01 }, { x: R(0, W), y: H * .78, r: W * .4, v: -W * .014 }] };
+    },
+    warm: 2,
+    frame(s, dt) {
+      ctx.drawImage(s.bg, 0, 0);
+      ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, s.m * .0022);
+      for (const d of s.drops) {
+        d.y += d.v * dt; d.x += d.v * dt * .12;
+        if (d.y > s.gy + R(0, H * .1)) { if (Math.random() < .25) s.splash.push({ x: d.x, y: d.y, r: 0, a: .35 }); d.y = R(-.2, 0) * H; d.x = R(-.1, 1.1) * W; }
+        const inCone = Math.abs(d.x - s.cx) < (d.y - H * .36) * .35 + s.m * .02 && d.y > H * .36;
+        ctx.strokeStyle = 'rgba(215,220,228,' + Math.min(.9, d.a * (inCone ? 2.2 : 1)) + ')';
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * .12, d.y - d.l); ctx.stroke();
+      }
+      for (let i = s.splash.length - 1; i >= 0; i--) { const p = s.splash[i]; p.r += s.m * .06 * dt; p.a -= dt * 1.1; if (p.a <= 0) { s.splash.splice(i, 1); continue; } ctx.strokeStyle = 'rgba(210,216,224,' + p.a + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * .3, 0, 0, TAU); ctx.stroke(); }
+      for (const f of s.fog) { f.x += f.v * dt; if (f.x > W + f.r) f.x = -f.r; if (f.x < -f.r) f.x = W + f.r; const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r); g.addColorStop(0, 'rgba(190,195,202,.10)'); g.addColorStop(1, 'rgba(190,195,202,0)'); ctx.fillStyle = g; ctx.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); }
+      ctx.save(); ctx.globalAlpha = .06; ctx.translate(R(0, 96), R(0, 96)); ctx.fillStyle = s.noise; ctx.fillRect(-96, -96, W + 192, H + 192); ctx.restore();
+    }
+  };
+
+  /* ---------- Chill: lo-fi sunset ---------- */
+  const chill = {
+    init() {
+      const m = Math.min(W, H), bg = off(W, H), c = bg.getContext('2d');
+      let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1d4e'); g.addColorStop(.42, '#7d4a8f'); g.addColorStop(.66, '#f08a6c'); g.addColorStop(.76, '#ffcf8a'); g.addColorStop(1, '#ffcf8a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const sx = W * .5, sy = H * .7, sr = m * .17;
+      g = c.createRadialGradient(sx, sy, sr * .5, sx, sy, sr * 3); g.addColorStop(0, 'rgba(255,220,160,.55)'); g.addColorStop(1, 'rgba(255,200,140,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      g = c.createLinearGradient(0, sy - sr, 0, sy + sr); g.addColorStop(0, '#fff3c8'); g.addColorStop(1, '#ffad6b'); c.fillStyle = g; c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+      const layers = [['#a3618f', .66, .05], ['#76427c', .72, .07], ['#4b2a62', .79, .06], ['#28173c', .87, .05]];
+      layers.forEach(([col, base, amp], li) => { const f1 = R(1.5, 3) / W * TAU, f2 = R(4, 7) / W * TAU, f3 = R(9, 14) / W * TAU, p1 = R(0, TAU), p2 = R(0, TAU), p3 = R(0, TAU); c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 4) { const y = H * base - H * amp * (.55 * Math.sin(x * f1 + p1) + .3 * Math.sin(x * f2 + p2) + .15 * Math.sin(x * f3 + p3) + .6); c.lineTo(x, y); } c.lineTo(W, H); c.closePath(); c.fill(); });
+      const clouds = []; for (let i = 0; i < 6; i++) clouds.push({ x: R(0, W), y: R(.12, .5) * H, w: R(.25, .5) * W, h: R(.02, .04) * H, v: R(.006, .018) * W, col: pick(['255,214,196', '230,170,210', '255,230,210']) });
+      const dust = []; for (let i = 0; i < 70; i++) dust.push({ x: R(0, W), y: R(0, H), r: R(.6, 2.2) * Math.max(1, m / 500), v: R(4, 14) * m / 500, ph: R(0, TAU) });
+      return { bg, clouds, dust, birds: null, m };
+    },
+    warm: 2,
+    frame(s, dt, t) {
+      ctx.drawImage(s.bg, 0, 0);
+      for (const c of s.clouds) { c.x += c.v * dt; if (c.x - c.w > W) c.x = -c.w; ctx.fillStyle = 'rgba(' + c.col + ',.09)'; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(c.x + k * c.w * .22, c.y + Math.sin(k * 1.7) * c.h * .4, c.w * .3, c.h, 0, 0, TAU); ctx.fill(); } }
+      if (!s.birds && Math.random() < .004) s.birds = { x: -40, y: R(.15, .4) * H, v: s.m * .06, n: 3 + Math.floor(R(0, 3)) };
+      if (s.birds) { const b = s.birds; b.x += b.v * dt; ctx.strokeStyle = 'rgba(40,24,60,.7)'; ctx.lineWidth = Math.max(1.2, s.m * .003); for (let i = 0; i < b.n; i++) { const bx = b.x - i * s.m * .04, by = b.y + (i % 2) * s.m * .02, w = s.m * .014, f = Math.sin(t * 8 + i) * w * .5; ctx.beginPath(); ctx.moveTo(bx - w, by - f); ctx.lineTo(bx, by); ctx.lineTo(bx + w, by - f); ctx.stroke(); } if (b.x > W + 200) s.birds = null; }
+      for (const d of s.dust) { d.y -= d.v * dt; d.x += Math.sin(t * .5 + d.ph) * .3; if (d.y < -5) { d.y = H + 5; d.x = R(0, W); } ctx.fillStyle = 'rgba(255,228,190,' + (.35 + .3 * Math.sin(t * 2 + d.ph)) + ')'; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, TAU); ctx.fill(); }
+    }
+  };
+
+  /* ---------- Lãng mạn: warm bokeh ---------- */
+  function bokehSprite(col) { const c = off(128, 128), x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(' + col + ',.55)'); g.addColorStop(.72, 'rgba(' + col + ',.42)'); g.addColorStop(.88, 'rgba(' + col + ',.7)'); g.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c; }
+  const langman = {
+    init() {
+      const m = Math.min(W, H); const sprites = ['255,143,171', '255,93,143', '255,210,127', '255,180,162', '255,120,120'].map(bokehSprite);
+      const bk = []; for (let i = 0; i < 42; i++) { const r = R(.03, .15) * m; bk.push({ x: R(0, W), y: R(0, H), r, sp: pick(sprites), a: Math.min(1, .25 + (.15 * m) / r * .08) * R(.5, 1), v: R(.01, .035) * m * (r / m * 6), ph: R(0, TAU) }); }
+      const sp = []; for (let i = 0; i < 22; i++) sp.push({ x: R(0, W), y: R(0, H), ph: R(0, TAU), s: R(.004, .01) * m });
+      return { bk, sp, m };
+    },
+    warm: 2,
+    frame(s, dt, t, b) {
+      const g = ctx.createRadialGradient(W * .5, H * .42, 0, W * .5, H * .42, Math.max(W, H) * .8); g.addColorStop(0, '#71274a'); g.addColorStop(.55, '#2d0c1e'); g.addColorStop(1, '#12050c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const br = b.on ? .9 + .1 * Math.sin(t * 1.6) : .85;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const k of s.bk) { k.y -= k.v * dt; k.x += Math.sin(t * .3 + k.ph) * .25; if (k.y < -k.r) { k.y = H + k.r; k.x = R(0, W); } ctx.globalAlpha = k.a * br; ctx.drawImage(k.sp, k.x - k.r, k.y - k.r, k.r * 2, k.r * 2); }
+      ctx.globalAlpha = 1;
+      for (const p of s.sp) { const a = Math.max(0, Math.sin(t * 1.3 + p.ph)); if (a < .05) continue; ctx.fillStyle = 'rgba(255,236,210,' + a * .9 + ')'; const r = p.s * a; ctx.beginPath(); ctx.moveTo(p.x, p.y - r * 2.5); ctx.lineTo(p.x + r * .5, p.y); ctx.lineTo(p.x, p.y + r * 2.5); ctx.lineTo(p.x - r * .5, p.y); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - r * 2.5, p.y); ctx.lineTo(p.x, p.y + r * .5); ctx.lineTo(p.x + r * 2.5, p.y); ctx.lineTo(p.x, p.y - r * .5); ctx.closePath(); ctx.fill(); }
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  };
+
+  /* ---------- Vui: morning sun, petals ---------- */
+  const vui = {
+    init() {
+      const m = Math.min(W, H), bg = off(W, H), c = bg.getContext('2d');
+      let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#4fb3ee'); g.addColorStop(.55, '#a6dcf6'); g.addColorStop(1, '#fff0c4'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const hills = [['#9fdc8f', .82, .06], ['#6cc47a', .9, .05]];
+      hills.forEach(([col, base, amp]) => { const f = R(1, 2) / W * TAU, p = R(0, TAU); c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 4) c.lineTo(x, H * base - H * amp * (Math.sin(x * f + p) * .5 + .5)); c.lineTo(W, H); c.closePath(); c.fill(); });
+      const clouds = []; for (let i = 0; i < 4; i++) clouds.push({ x: R(0, W), y: R(.12, .45) * H, s: R(.05, .09) * m, v: R(.01, .025) * W });
+      const pet = []; for (let i = 0; i < 46; i++) pet.push({ x: R(0, W), y: R(0, H), w: R(.01, .022) * m, v: R(.04, .09) * m, ph: R(0, TAU), rot: R(0, TAU), vr: R(-1.5, 1.5), col: pick(['#ff8a5b', '#ffd23f', '#ff5d8f', '#ffffff', '#ffb3c6']) });
+      return { bg, clouds, pet, m, sun: { x: W * .22, y: H * .18, r: m * .09 } };
+    },
+    warm: 2,
+    frame(s, dt, t, b) {
+      ctx.drawImage(s.bg, 0, 0);
+      const { x, y, r } = s.sun; const rot = t * .08;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 2 ? 'rgba(255,250,220,.10)' : 'rgba(255,240,170,.18)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r * 6, i / 16 * TAU, (i + .5) / 16 * TAU); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      let g = ctx.createRadialGradient(x, y, r * .5, x, y, r * 2.6); g.addColorStop(0, 'rgba(255,244,190,.9)'); g.addColorStop(1, 'rgba(255,244,190,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, TAU); ctx.fill();
+      g = ctx.createRadialGradient(x - r * .3, y - r * .3, 0, x, y, r); g.addColorStop(0, '#fffbe0'); g.addColorStop(1, '#ffd54a'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      for (const c of s.clouds) { c.x += c.v * dt; if (c.x - c.s * 4 > W) c.x = -c.s * 4; ctx.fillStyle = 'rgba(255,255,255,.92)'; [[0, 0, 1], [c.s * 1.1, -c.s * .4, 1.25], [c.s * 2.3, 0, 1], [c.s * 1.2, c.s * .3, 1.1]].forEach(([dx, dy, k]) => { ctx.beginPath(); ctx.arc(c.x + dx, c.y + dy, c.s * k, 0, TAU); ctx.fill(); }); }
+      const sp = b.on ? 1.15 : 1;
+      for (const p of s.pet) { p.y += p.v * dt * sp; p.x += Math.sin(t * 1.2 + p.ph) * p.w * .08 + s.m * .01 * dt; p.rot += p.vr * dt; if (p.y > H + 10) { p.y = -10; p.x = R(-.1, 1) * W; } if (p.x > W + 10) p.x = -10; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, Math.abs(Math.cos(t * 2 + p.ph)) * .8 + .2); ctx.fillStyle = p.col; ctx.beginPath(); ctx.ellipse(0, 0, p.w, p.w * .55, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    }
+  };
+
+  /* ---------- Sôi động: neon grid on the beat ---------- */
+  const soidong = {
+    init() {
+      const m = Math.min(W, H), hy = H * .6;
+      const sun = off(m * .5, m * .5), c = sun.getContext('2d'), R0 = m * .25;
+      let g = c.createLinearGradient(0, 0, 0, R0 * 2); g.addColorStop(0, '#ffe066'); g.addColorStop(.55, '#ff7a59'); g.addColorStop(1, '#ff2fb3'); c.fillStyle = g; c.beginPath(); c.arc(R0, R0, R0, 0, TAU); c.fill();
+      c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++) { const y = R0 * (1.05 + i * .14); c.fillRect(0, y, R0 * 2, R0 * (.02 + i * .012)); }
+      const stars = []; for (let i = 0; i < 70; i++) stars.push({ x: R(0, W), y: R(0, hy * .9), r: R(.5, 1.6), ph: R(0, TAU) });
+      const mts = []; let x = -20; while (x < W + 20) { const w = R(.08, .2) * W; mts.push([x, w, R(.04, .12) * H]); x += w * .6; }
+      return { hy, sun, R0, stars, mts, off: 0, m };
+    },
+    warm: 2,
+    frame(s, dt, t, b) {
+      const bpm = b.bpm || 120; const ph = (b.t * bpm / 60) % 1; const pulse = b.on ? Math.exp(-ph * 5) : 0;
+      let g = ctx.createLinearGradient(0, 0, 0, s.hy); g.addColorStop(0, '#05020c'); g.addColorStop(1, '#2a0848'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, s.hy);
+      g = ctx.createLinearGradient(0, s.hy, 0, H); g.addColorStop(0, '#1a0430'); g.addColorStop(1, '#07020f'); ctx.fillStyle = g; ctx.fillRect(0, s.hy, W, H - s.hy);
+      for (const st of s.stars) { ctx.fillStyle = 'rgba(255,255,255,' + (.4 + .4 * Math.sin(t * 2 + st.ph)) + ')'; ctx.fillRect(st.x, st.y, st.r, st.r); }
+      const k = 1 + pulse * .04, sr = s.R0 * k;
+      const gl = ctx.createRadialGradient(W / 2, s.hy - s.R0 * .4, 0, W / 2, s.hy - s.R0 * .4, s.R0 * 2.4); gl.addColorStop(0, 'rgba(255,47,179,' + (.35 + pulse * .25) + ')'); gl.addColorStop(1, 'rgba(255,47,179,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, s.hy);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, s.hy); ctx.clip(); ctx.drawImage(s.sun, W / 2 - sr, s.hy - sr * 1.55, sr * 2, sr * 2); ctx.restore();
+      ctx.fillStyle = '#12052a'; ctx.strokeStyle = 'rgba(160,90,255,.8)'; ctx.lineWidth = 1.5;
+      for (const [x, w, h] of s.mts) { ctx.beginPath(); ctx.moveTo(x, s.hy); ctx.lineTo(x + w / 2, s.hy - h); ctx.lineTo(x + w, s.hy); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      s.off = (s.off + dt * (b.on ? bpm / 60 : .6) * .5) % 1;
+      const vx = W / 2, depth = H - s.hy, al = .55 + pulse * .45;
+      const lines = (lw, a) => {
+        ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,47,179,' + a + ')'; ctx.beginPath();
+        for (let i = -12; i <= 12; i++) { ctx.moveTo(vx + i * W * .015, s.hy); ctx.lineTo(vx + i * W * .17, H); }
+        for (let j = 0; j < 14; j++) { const z = (j + s.off) / 14; const y = s.hy + depth * z * z; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+      };
+      lines(Math.max(4, s.m * .012), al * .22); lines(Math.max(1.2, s.m * .003), al);
+      ctx.fillStyle = 'rgba(255,47,179,' + (.5 + pulse * .5) + ')'; ctx.fillRect(0, s.hy - 1, W, 2);
+    }
+  };
+
+  const SC = { suy, codon, chill, langman, vui, soidong };
+  function beat() { try { return beatFn(); } catch (e) { return { bpm: 120, t: 0, on: false }; } }
+  function init() {
+    if (!mood || !W) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    S = SC[mood].init();
+    const n = SC[mood].warm || 1; for (let i = 0; i < n; i++) SC[mood].frame(S, 1 / 30, i / 30, beat());
+  }
+  function size() {
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const k = Math.min(window.devicePixelRatio || 1, 1.5); const w = Math.round(r.width * k), h = Math.round(r.height * k);
+    if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; W = w; H = h; init(); }
+  }
+  function frame(ts) {
+    raf = requestAnimationFrame(frame);
+    if (document.hidden || !cv.isConnected) return;
+    const b = beat(); const gap = b.on ? 33 : 80;
+    if (ts - lastT < gap) return;
+    const dt = Math.min(.1, (ts - lastT) / 1000); lastT = ts;
+    size(); if (!S || reduce) return;
+    SC[mood].frame(S, dt, ts / 1000, b);
+  }
+  return {
+    el: cv,
+    setMood(m) { if (!SC[m]) m = 'chill'; if (m === mood) return; mood = m; init(); },
+    mount(slot) { if (!slot) return; if (cv.parentNode !== slot) slot.appendChild(cv); size(); if (!raf) raf = requestAnimationFrame(frame); },
+    setBeat(f) { beatFn = f; },
+    get mood() { return mood; }
+  };
+})();
+
+const KW = {
+  suy: ['buồn', 'suy', 'khóc', 'chia tay', 'nước mắt', 'đau', 'tan vỡ', 'kỷ niệm', 'ký ức', 'quên', 'muộn màng', 'tiếc', 'sầu', 'day dứt', 'hối hận', 'tổn thương', 'sad', 'cry', 'crying', 'tears', 'broken', 'hurt', 'goodbye', 'slowed', 'reverb', 'pain', 'sorry'],
+  codon: ['cô đơn', 'một mình', 'lạc lối', 'mưa', 'đêm', 'nhớ', 'lặng', 'im lặng', 'trống vắng', 'alone', 'lonely', 'rain', 'empty', 'missing', 'night', 'silence'],
+  langman: ['yêu', 'thương', 'tình yêu', 'hẹn hò', 'nụ hôn', 'bên em', 'bên anh', 'cưới', 'love', 'kiss', 'darling', 'baby', 'heart', 'romantic', 'forever', 'valentine'],
+  vui: ['vui', 'tết', 'xuân', 'nắng', 'hè', 'cười', 'hạnh phúc', 'happy', 'sun', 'sunshine', 'summer', 'smile', 'joy', 'fun'],
+  soidong: ['remix', 'edm', 'dance', 'party', 'nhảy', 'bass', 'club', 'vinahouse', 'quẩy', 'beat', 'drop', 'bounce', 'house', 'rave'],
+  chill: ['chill', 'lofi', 'lo-fi', 'acoustic', 'cà phê', 'cafe', 'coffee', 'relax', 'chiều', 'gió', 'cozy', 'jazz', 'piano', 'mộc', 'unplugged']
+};
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function kwScore(m) {
+  const text = ((m.title || '') + ' ' + (m.album || '') + ' ' + (m.name || '')).normalize('NFC').toLowerCase();
+  const toks = ' ' + text.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ') + ' ';
+  const sc = {}; for (const k in KW) { sc[k] = 0; for (const w of KW[k]) if (toks.includes(' ' + w + ' ')) sc[k] += 3; }
+  return sc;
+}
+function guessMood(m) {
+  const sc = kwScore(m); sc.chill += .4;
+  const f = m.feat;
+  if (f && !f.fail) {
+    const e = clamp01((f.db + 26) / 16), b = clamp01((f.bright - .1) / .4), fast = clamp01((f.bpm - 88) / 40), slow = 1 - fast, pc = clamp01(f.pc * 2);
+    sc.soidong += 2.6 * e * fast * (.4 + pc);
+    sc.vui += 2.0 * b * (.4 + .6 * fast) * (.3 + .7 * e);
+    sc.chill += 1.5 * (1 - Math.abs(e - .45) * 1.6) * (.4 + .6 * slow);
+    sc.suy += 2.2 * slow * (1 - b) * (1 - .5 * e);
+    sc.codon += 1.4 * slow * (1 - e) * (1 - .4 * b);
+    sc.langman += 1.3 * (1 - Math.abs(fast - .35)) * (1 - Math.abs(e - .55)) * (1 - b * .5);
+  }
+  if (m.cl != null) {
+    if (m.cl < .3 && m.cs < .3) { sc.suy += .6; sc.codon += .8; }
+    if (m.cs > .5 && m.cl > .45) { sc.vui += .7; sc.soidong += .4; }
+    if (m.cl < .28 && m.cs > .45) { sc.soidong += .5; sc.langman += .3; }
+    if (m.hue != null && m.cs > .3 && (m.hue > 320 || m.hue < 15)) sc.langman += .5;
+  }
+  return Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
+}
+async function analyzeAudio(blob) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return null;
+  const ab = await blob.arrayBuffer(); let buf = null;
+  for (const sr of [22050, 44100]) {
+    try { const c = new OAC(1, sr, sr); buf = await new Promise((res, rej) => { const p = c.decodeAudioData(ab.slice(0), res, rej); if (p && p.then) p.then(res, rej); }); break; }
+    catch (e) { buf = null; }
+  }
+  if (!buf) return null;
+  const sr = buf.sampleRate, n = buf.length, A = buf.getChannelData(0), B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+  const hop = Math.round(sr / 43), fl = hop * 2, total = Math.max(0, Math.floor((n - fl) / hop));
+  if (total < 60) return null;
+  const rms = new Float32Array(total), hf = new Float32Array(total);
+  for (let f = 0; f < total; f++) {
+    let e = 0, d = 0, prev = 0; const o = f * hop;
+    for (let i = 0; i < fl; i += 2) { const x = B ? (A[o + i] + B[o + i]) * .5 : A[o + i]; e += x * x; if (i) { const dx = x - prev; d += dx * dx; } prev = x; }
+    rms[f] = Math.sqrt(e / (fl / 2)); hf[f] = Math.sqrt(d / (fl / 2));
+  }
+  const fps = sr / hop;
+  let mx = 1e-9; for (let f = 0; f < total; f++) if (rms[f] > mx) mx = rms[f];
+  const wave = []; for (let i = 0; i < 64; i++) { const a0 = Math.floor(i * total / 64), a1 = Math.max(a0 + 1, Math.floor((i + 1) * total / 64)); let m = 0; for (let f = a0; f < a1; f++) m = Math.max(m, rms[f]); wave.push(+Math.sqrt(m / mx).toFixed(2)); }
+  const per = fps / 4, env = []; for (let k = 0; k * per < total; k++) { const a0 = Math.floor(k * per), a1 = Math.min(total, Math.floor((k + 1) * per)); let s2 = 0; for (let f = a0; f < a1; f++) s2 += rms[f]; env.push(Math.round(Math.sqrt((s2 / Math.max(1, a1 - a0)) / mx) * 255)); }
+  const segN = Math.min(total, Math.round(fps * 60)), st = Math.max(0, Math.floor((total - segN) / 2));
+  let sum = 0, bs = 0; for (let f = st; f < st + segN; f++) { sum += rms[f]; bs += hf[f]; }
+  const mean = sum / segN, db = 20 * Math.log10(mean + 1e-9), bright = bs / (sum + 1e-9) * (sr / 22050) / 2;
+  const on = new Float32Array(segN); let om = 0;
+  for (let f = 1; f < segN; f++) { const v = Math.log(rms[st + f] + 1e-4) - Math.log(rms[st + f - 1] + 1e-4); on[f] = v > 0 ? v : 0; om += on[f]; }
+  om /= segN; let ac0 = 0; for (let f = 0; f < segN; f++) { on[f] -= om; ac0 += on[f] * on[f]; }
+  const lmin = Math.floor(fps * 60 / 180), lmax = Math.ceil(fps * 60 / 70); let best = 0, bl = lmin;
+  for (let L = lmin; L <= lmax; L++) { let s3 = 0; for (let f = L; f < segN; f++) s3 += on[f] * on[f - L]; s3 /= (segN - L); if (s3 > best) { best = s3; bl = L; } }
+  let vs = 0; for (let f = st; f < st + segN; f++) { const d = 20 * Math.log10(rms[f] + 1e-9) - db; vs += d * d; }
+  return { db: +db.toFixed(1), bright: +bright.toFixed(3), bpm: Math.round(60 * fps / bl), pc: +clamp01(best / (ac0 / segN + 1e-9)).toFixed(2), dyn: +Math.sqrt(vs / segN).toFixed(1), wave, env };
+}
+
+/* ---------- audio format from file headers ---------- */
+const s4 = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]);
+function scanStsd(b) {
+  for (let i = 4; i < b.length - 80; i++) {
+    if (b[i] !== 0x73 || b[i + 1] !== 0x74 || b[i + 2] !== 0x73 || b[i + 3] !== 0x64) continue;
+    const e = i + 12, type = s4(b, e + 4), q = e + 24;
+    const ch = (b[q] << 8) | b[q + 1], bits = (b[q + 2] << 8) | b[q + 3], sr = (b[q + 8] << 8) | b[q + 9];
+    if (type === 'alac') {
+      const c = e + 36;
+      if (s4(b, c + 4) === 'alac') { const bd = b[c + 17]; const sr2 = ((b[c + 32] << 24) | (b[c + 33] << 16) | (b[c + 34] << 8) | b[c + 35]) >>> 0; return { codec: 'ALAC', lossless: true, sr: sr2 || sr || null, bits: bd || bits || null, ch }; }
+      return { codec: 'ALAC', lossless: true, sr: sr || null, bits: bits || null, ch };
+    }
+    if (type === 'mp4a') return { codec: 'AAC', lossless: false, sr: sr || null, ch };
+    if (type === 'fLaC') return { codec: 'FLAC', lossless: true, sr: sr || null, bits: bits || null, ch };
+    return { codec: type.trim().toUpperCase(), lossless: false, sr: sr || null, ch };
+  }
+  return null;
+}
+async function readFormat(file) {
+  const size = file.size, ext = (file.name.split('.').pop() || '').toLowerCase();
+  let head;
+  try { head = new Uint8Array(await file.slice(0, Math.min(size, 524288)).arrayBuffer()); } catch (e) { return { codec: ext.toUpperCase(), lossless: /flac|wav|aif/.test(ext) }; }
+  if (s4(head, 0) === 'RIFF' && s4(head, 8) === 'WAVE') {
+    let o = 12;
+    while (o + 16 <= head.length) {
+      const id = s4(head, o), len = (head[o + 4] | head[o + 5] << 8 | head[o + 6] << 16 | head[o + 7] << 24) >>> 0;
+      if (id === 'fmt ') { const dv = new DataView(head.buffer, o + 8); return { codec: 'WAV', lossless: true, ch: dv.getUint16(2, true), sr: dv.getUint32(4, true), bits: dv.getUint16(14, true) }; }
+      o += 8 + len + (len & 1);
+    }
+    return { codec: 'WAV', lossless: true };
+  }
+  let o = 0;
+  if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) o = 10 + ((head[6] & 127) << 21 | (head[7] & 127) << 14 | (head[8] & 127) << 7 | (head[9] & 127));
+  if (o + 42 <= head.length && s4(head, o) === 'fLaC') {
+    const p = o + 8, b = head;
+    return { codec: 'FLAC', lossless: true, sr: (b[p + 10] << 12) | (b[p + 11] << 4) | (b[p + 12] >> 4), ch: ((b[p + 12] >> 1) & 7) + 1, bits: (((b[p + 12] & 1) << 4) | (b[p + 13] >> 4)) + 1 };
+  }
+  if (s4(head, 4) === 'ftyp' || /^(m4a|mp4|alac|m4b)$/.test(ext)) {
+    let r = scanStsd(head);
+    if (!r && size > head.length) { try { r = scanStsd(new Uint8Array(await file.slice(Math.max(0, size - 1048576)).arrayBuffer())); } catch (e) {} }
+    return r || { codec: 'AAC', lossless: false };
+  }
+  if (ext === 'aac') {
+    const T = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+    for (let i = 0; i < head.length - 7; i++) if (head[i] === 0xFF && (head[i + 1] & 0xF6) === 0xF0) return { codec: 'AAC', lossless: false, sr: T[(head[i + 2] >> 2) & 15] || null };
+    return { codec: 'AAC', lossless: false };
+  }
+  if (ext === 'mp3' || /mpeg/.test(file.type)) {
+    const T = [[11025, 12000, 8000], null, [22050, 24000, 16000], [44100, 48000, 32000]];
+    for (let i = o; i < head.length - 4; i++) {
+      if (head[i] !== 0xFF || (head[i + 1] & 0xE0) !== 0xE0) continue;
+      const ver = (head[i + 1] >> 3) & 3, layer = (head[i + 1] >> 1) & 3, sri = (head[i + 2] >> 2) & 3, bri = head[i + 2] >> 4;
+      if (ver === 1 || layer === 0 || sri === 3 || bri === 0 || bri === 15) continue;
+      return { codec: 'MP3', lossless: false, sr: T[ver][sri], ch: (head[i + 3] >> 6) === 3 ? 1 : 2 };
+    }
+    return { codec: 'MP3', lossless: false };
+  }
+  return { codec: ext.toUpperCase() || '?', lossless: /flac|wav|aif/.test(ext) };
+}
+const khz = sr => { const k = sr / 1000; return (Math.round(k * 10) / 10).toString(); };
+function qualityLine(f, kbps) {
+  if (!f) return '';
+  const parts = [f.codec];
+  if (f.lossless) { if (f.bits && f.sr) parts.push(f.bits + '-BIT / ' + khz(f.sr) + ' KHZ'); else if (f.sr) parts.push(khz(f.sr) + ' KHZ'); }
+  else { const a = []; if (kbps) a.push(kbps + ' KBPS'); if (f.sr) a.push(khz(f.sr) + ' KHZ'); if (a.length) parts.push(a.join(' / ')); }
+  return parts.join(' • ');
+}
+const isHiRes = f => !!(f && f.lossless && ((f.bits || 16) > 16 || (f.sr || 44100) > 48000));
+function gridBadge(f) { if (!f || !f.lossless) return ''; return isHiRes(f) ? 'HI-RES' : f.codec; }
+
+/* ---------- lyrics ---------- */
+function parseLyrics(txt) {
+  if (!txt) return null;
+  const out = []; let synced = false;
+  for (const raw of String(txt).split(/\r?\n/)) {
+    const tags = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
+    const text = raw.replace(/\[[^\]]*\]/g, '').trim();
+    if (tags.length) { synced = true; for (const t of tags) out.push({ t: +t[1] * 60 + parseFloat(t[2].replace(':', '.')), x: text }); }
+    else if (text && !/^\[[a-z]+:/i.test(raw)) out.push({ t: null, x: text });
+  }
+  if (synced) { const l = out.filter(x => x.t != null).sort((a, b) => a.t - b.t); return l.length ? { synced: true, lines: l } : null; }
+  return out.length ? { synced: false, lines: out } : null;
+}
+
+/* ---------- palette from an image ---------- */
+function hex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function paletteFrom(imgData) {
+  const px = []; const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+  const sat = p => { const mx = Math.max(...p), mn = Math.min(...p); return mx ? (mx - mn) / mx : 0; };
+  let cs = [px[0], px[Math.floor(px.length / 2)], px[px.length - 1]].map(p => p.slice());
+  for (let it = 0; it < 8; it++) {
+    const acc = cs.map(() => [0, 0, 0, 0]);
+    for (const p of px) { let bi = 0, bd = 1e9; cs.forEach((c, i) => { const dd = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (dd < bd) { bd = dd; bi = i; } }); const a = acc[bi]; a[0] += p[0]; a[1] += p[1]; a[2] += p[2]; a[3]++; }
+    cs = cs.map((c, i) => acc[i][3] ? [acc[i][0] / acc[i][3], acc[i][1] / acc[i][3], acc[i][2] / acc[i][3]] : c);
+  }
+  cs.sort((a, b) => sat(b) - sat(a));
+  return cs.map(c => { const mx = Math.max(...c); const k = mx < 90 ? 90 / Math.max(1, mx) : 1; return hex(c[0] * k, c[1] * k, c[2] * k); });
+}
+
+/* ---------- demo songs (generated in the browser) ---------- */
+const DEMOS = [
+  { title: 'Đêm Neon', mood: 'soidong', pal: ['#7a3cff', '#2be4ff', '#ff2fb3'], bpm: 124, root: 57, minor: true, style: 'arp',
+    lyr: ['Thành phố chưa ngủ, đèn vẫn sáng', 'Mình chạy qua những con phố tím', 'Nhịp tim theo từng vạch kẻ đường', 'Không cần biết ngày mai ở đâu', 'Chỉ cần tiếng nhạc còn vang', 'Đêm nay là của riêng mình', 'Đèn neon kể chuyện thay ta'] },
+  { title: 'Hoàng Hôn Cuối Phố', mood: 'chill', pal: ['#ff7a3d', '#ff3d5a', '#ffc16b'], bpm: 84, root: 53, minor: false, style: 'pad',
+    lyr: ['Nắng cuối ngày rơi trên mái ngói', 'Ly cà phê nguội tự lúc nào', 'Phố đông người mà lòng thật chậm', 'Gió mang mùi khói bếp bay ngang', 'Mình ngồi đây, chẳng vội đi đâu', 'Để chiều cứ thế trôi qua'] },
+  { title: 'Rừng Ngọc', mood: 'vui', pal: ['#11c5a3', '#0b7a5a', '#7ef0c8'], bpm: 104, root: 60, minor: false, style: 'pluck',
+    lyr: ['Sáng nay trời trong như ngọc', 'Lá non đung đưa gọi tên mình', 'Bước chân nhẹ tênh qua suối nhỏ', 'Có tiếng chim hát rất gần', 'Cười lên nào, ngày mới đây rồi', 'Rừng xanh mở cửa đón ta', 'Mang nắng theo về nhà'] },
+  { title: 'Mùa Thu Vàng', mood: 'suy', pal: ['#d9a441', '#6b4423', '#f2d38a'], bpm: 70, root: 50, minor: true, style: 'keys',
+    lyr: ['Lá vàng rơi kín lối đi quen', 'Người đã xa từ mùa trước', 'Mình vẫn giữ chiếc khăn len cũ', 'Gió thổi qua, nghe lạnh cả tim', 'Có những điều không nói được', 'Thôi để mùa thu giữ giùm', 'Một chút buồn rất riêng'] }
+];
+const mtof = n => 440 * Math.pow(2, (n - 69) / 12);
+async function renderDemo(d, secs) {
+  const sr = 22050, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new OAC(1, Math.round(sr * secs), sr);
+  const master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+  const beat = 60 / d.bpm, bar = beat * 4;
+  const prog = d.minor ? [[0, 3, 7], [-4, 0, 3], [-2, 2, 5], [-5, -1, 2]] : [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [-5, -1, 2]];
+  const env = (g, t, a, dcy, peak) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + a + dcy); };
+  const tone = (f, t, dur, type, peak, a) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; o.connect(g); g.connect(master); env(g, t, a || 0.01, dur, peak); o.start(t); o.stop(t + (a || 0.01) + dur + 0.05); };
+  const nb = ctx.createBuffer(1, sr, sr), nd = nb.getChannelData(0); for (let i = 0; i < sr; i++) nd[i] = Math.random() * 2 - 1;
+  const noise = (t, dur, peak, hp) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; f.type = 'highpass'; f.frequency.value = hp; s.connect(f); f.connect(g); g.connect(master); env(g, t, 0.002, dur, peak); s.start(t); s.stop(t + dur + 0.05); };
+  const kick = t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); o.connect(g); g.connect(master); env(g, t, 0.003, 0.25, 0.9); o.start(t); o.stop(t + 0.35); };
+  for (let t = 0, b = 0; t < secs - 0.5; t += bar, b++) {
+    const ch = prog[b % 4];
+    if (d.style === 'pad' || d.style === 'keys') ch.forEach(iv => tone(mtof(d.root + 12 + iv), t, bar * (d.style === 'pad' ? 1.1 : .9), d.style === 'pad' ? 'triangle' : 'sine', d.style === 'pad' ? .09 : .12, d.style === 'pad' ? .4 : .01));
+    tone(mtof(d.root - 12 + ch[0]), t, bar * .9, 'sine', .28, .02);
+    for (let k = 0; k < 8; k++) {
+      const tt = t + k * beat / 2;
+      if (d.style === 'arp') tone(mtof(d.root + 12 + ch[k % 3] + (k > 3 ? 12 : 0)), tt, beat * .45, 'sawtooth', .05);
+      if (d.style === 'pluck' && k % 2 === 0) tone(mtof(d.root + 12 + ch[(k / 2) % 3] + 12), tt, beat * .6, 'triangle', .12);
+      if (d.style === 'keys' && k % 4 === 2) tone(mtof(d.root + 24 + ch[1]), tt, beat * 1.2, 'sine', .06);
+      if (d.style !== 'keys' && d.style !== 'pad' || k % 2 === 1) noise(tt, .05, d.style === 'arp' ? .1 : .05, 7000);
+    }
+    if (d.style === 'arp' || d.style === 'pluck') for (let k = 0; k < 4; k++) kick(t + k * beat);
+    if (d.style === 'pad') { kick(t); kick(t + beat * 2.5); }
+  }
+  const buf = await new Promise((res, rej) => { const p = ctx.startRendering(); if (p && p.then) p.then(res, rej); else ctx.oncomplete = e => res(e.renderedBuffer); });
+  const data = buf.getChannelData(0), n = data.length; let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(data[i]));
+  const k = peak ? 0.9 / peak : 1;
+  const out = new DataView(new ArrayBuffer(44 + n * 2)); const w = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i] * k)) * 32767, true);
+  return new Blob([out.buffer], { type: 'audio/wav' });
+}
+function demoCover(d, size) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+  x.fillStyle = '#0b0b0f'; x.fillRect(0, 0, size, size);
+  const blob = (cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, size, size); };
+  blob(size * .25, size * .3, size * .8, d.pal[0]); blob(size * .85, size * .2, size * .6, d.pal[1]); blob(size * .6, size * .95, size * .7, d.pal[2]);
+  x.globalAlpha = .18; x.strokeStyle = '#fff'; x.lineWidth = size * .004;
+  for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(size * .5, size * .5, size * (.12 + i * .05), 0, Math.PI * 2); x.stroke(); }
+  x.globalAlpha = 1; x.fillStyle = 'rgba(255,255,255,.92)'; x.font = '700 ' + Math.round(size * .085) + 'px Inter, -apple-system, sans-serif'; x.textBaseline = 'bottom';
+  const words = d.title.split(' '); let line = '', y = size * .9, lines = [];
+  for (const wd of words) { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > size * .8) { lines.push(line); line = wd; } else line = t; } lines.push(line);
+  lines.reverse().forEach((l, i) => x.fillText(l, size * .08, y - i * size * .095));
+  return c;
+}
+function demoLrc(d, secs) { const n = d.lyr.length, step = (secs - 6) / n; return d.lyr.map((l, i) => { const t = 3 + i * step; return '[' + String(Math.floor(t / 60)).padStart(2, '0') + ':' + (t % 60).toFixed(2).padStart(5, '0') + ']' + l; }).join('\n'); }
+
+</script>
+<script>
+'use strict';
+{
+/* ================= helpers ================= */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const fmt = s => { if (!isFinite(s) || s <= 0) return '--:--'; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const mb = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+
+const I = (p, f) => '<svg class="i' + (f ? ' f' : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+const IC = {
+  play: I('<path d="M7.5 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L9.1 3.9c-.7-.4-1.6.1-1.6.9z"/>', 1),
+  pause: I('<rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/>', 1),
+  next: I('<path d="M4.5 6.2v11.6c0 .8.9 1.3 1.6.8l8.6-5.8c.6-.4.6-1.2 0-1.6L6.1 5.4c-.7-.5-1.6 0-1.6.8z"/><rect x="16.5" y="5" width="3" height="14" rx="1.2"/>', 1),
+  prev: I('<path d="M19.5 6.2v11.6c0 .8-.9 1.3-1.6.8l-8.6-5.8c-.6-.4-.6-1.2 0-1.6l8.6-5.8c.7-.5 1.6 0 1.6.8z"/><rect x="4.5" y="5" width="3" height="14" rx="1.2"/>', 1),
+  shuffle: I('<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.8-1.1 2-1.7 3.3-1.7H22M18 2l4 4-4 4M2 6h1.9c1.4 0 2.6.7 3.4 1.8M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.7M18 14l4 4-4 4"/>'),
+  repeat: I('<path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/>'),
+  down: I('<path d="M6 9l6 6 6-6"/>'), back: I('<path d="M15 18l-6-6 6-6"/>'),
+  more: I('<circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/><circle cx="5" cy="12" r="1.3"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'), search: I('<circle cx="11" cy="11" r="7.5"/><path d="M21 21l-4.3-4.3"/>'),
+  home: I('<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+  lib: I('<path d="M4 4v16M8.5 4v16M13 4.5l4.8 15.3M17.3 4l3.2 1"/>'),
+  queue: I('<path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM12 12H3M16 6H3M12 18H3"/>'),
+  moon: I('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'), trash: I('<path d="M3 6h18M19 6l-1 14H6L5 6M10 11v6M14 11v6M8 6V4h8v2"/>'),
+  x: I('<path d="M18 6L6 18M6 6l12 12"/>'), up: I('<path d="M12 19V5M5 12l7-7 7 7"/>'), dn: I('<path d="M12 5v14M19 12l-7 7-7-7"/>'),
+  listadd: I('<path d="M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6"/>'), nextup: I('<path d="M21 6H3M15 12H3M17 18H3M19 10l3 2-3 2z"/>'),
+  edit: I('<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>'), music: I('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+  sliders: I('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'),
+  mic: I('<path d="M2 16s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" style="display:none"/><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>'),
+  disc: I('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/>'), layout: I('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'),
+  spark: I('<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/>'), file: I('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>'),
+  info: I('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')
+};
+const MOOD_PAL = { suy: ['#2a5599', '#e9c94a', '#5b8ccc'], codon: ['#6b7078', '#3a3e44', '#9aa1ab'], chill: ['#8a4f92', '#f08a6c', '#ffcf8a'], langman: ['#ff5d8f', '#7a1f45', '#ffd27f'], vui: ['#ffd23f', '#ff8a5b', '#5bbcf2'], soidong: ['#ff2fb3', '#7a3cff', '#2be4ff'] };
+
+/* ================= storage ================= */
+const DB = (() => {
+  let db = null;
+  const open = () => new Promise((res, rej) => {
+    if (db) return res(db);
+    const r = indexedDB.open('nhac-cua-toan', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('files'); d.createObjectStore('covers'); };
+    r.onsuccess = () => { db = r.result; res(db); }; r.onerror = () => rej(r.error);
+  });
+  const tx = (store, mode, fn) => open().then(d => new Promise((res, rej) => {
+    const t = d.transaction(store, mode); const s = t.objectStore(store); let out; const q = fn(s);
+    if (q) q.onsuccess = () => { out = q.result; };
+    t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  }));
+  return {
+    all: () => tx('meta', 'readonly', s => s.getAll()), putMeta: m => tx('meta', 'readwrite', s => s.put(m)),
+    putFile: (id, b) => tx('files', 'readwrite', s => s.put(b, id)), getFile: id => tx('files', 'readonly', s => s.get(id)),
+    putCover: (id, b) => tx('covers', 'readwrite', s => s.put(b, id)), getCover: id => tx('covers', 'readonly', s => s.get(id)),
+    del: id => Promise.all(['meta', 'files', 'covers'].map(st => tx(st, 'readwrite', s => s.delete(id))))
+  };
+})();
+
+const SONGS = new Map();
+let LISTS = lsGet('nhac-lists', []);
+const saveLists = () => lsSet('nhac-lists', LISTS);
+const P = Object.assign({ queue: [], base: [], qi: 0, shuffle: false, repeat: 'off', pos: 0, src: 'Thư viện' }, lsGet('nhac-player', {}));
+const TH = Object.assign({ preset: 'glass', viz: true, font: 'sans', glass: 'high' }, lsGet('nhac-theme', {}));
+const saveTH = () => { lsSet('nhac-theme', TH); applyTheme(); };
+const audio = new Audio(); audio.preload = 'auto';
+let curUrl = null, curId = null;
+const saveP = () => { if (audio.readyState && curId) P.pos = audio.currentTime; lsSet('nhac-player', { queue: P.queue, base: P.base, qi: P.qi, shuffle: P.shuffle, repeat: P.repeat, pos: P.pos || 0, src: P.src }); };
+const cur = () => SONGS.get(P.queue[P.qi]);
+const palOf = m => (m && m.pal && m.pal.length === 3) ? m.pal : MOOD_PAL[(m && m.mood) || 'chill'] || MOOD_PAL.chill;
+
+const thumbUrl = new Map();
+const tURL = m => { if (!m || !m.thumb) return null; if (!thumbUrl.has(m.id)) thumbUrl.set(m.id, URL.createObjectURL(m.thumb)); return thumbUrl.get(m.id); };
+let full = { id: null, url: null };
+async function fullCover(m) { if (full.id === m.id) return full.url; const b = await DB.getCover(m.id).catch(() => null); if (!b) return null; if (full.url) URL.revokeObjectURL(full.url); full = { id: m.id, url: URL.createObjectURL(b) }; return full.url; }
+function artStyle(m) {
+  const u = tURL(m); if (u) return 'background-image:url(' + u + ')';
+  const p = palOf(m); return 'background:radial-gradient(circle at 20% 25%,' + p[0] + ',transparent 60%),radial-gradient(circle at 85% 20%,' + p[2] + ',transparent 55%),radial-gradient(circle at 60% 100%,' + p[1] + ',transparent 60%),#111';
+}
+const artTxt = m => tURL(m) ? '' : esc(((m && m.title) || '?').trim().charAt(0).toUpperCase());
+
+/* ================= import ================= */
+function readTags(file) {
+  return new Promise(res => {
+    if (!window.jsmediatags) return res({});
+    let done = false; const to = setTimeout(() => { done = true; res({}); }, 8000);
+    try { window.jsmediatags.read(file, { onSuccess: t => { if (done) return; done = true; clearTimeout(to); res(t.tags || {}); }, onError: () => { if (done) return; done = true; clearTimeout(to); res({}); } }); }
+    catch (e) { clearTimeout(to); res({}); }
+  });
+}
+function fromName(name) { const base = name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ').trim(); const i = base.indexOf(' - '); return i > 0 ? { artist: base.slice(0, i).trim(), title: base.slice(i + 3).trim() } : { artist: '', title: base }; }
+const EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', mp4: 'audio/mp4', alac: 'audio/mp4' };
+const typeOf = f => f.type || EXT[(f.name.split('.').pop() || '').toLowerCase()] || '';
+function hashColor(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return 'hsl(' + (h % 360) + ' 38% 32%)'; }
+function loadImg(blob) { return new Promise((res, rej) => { const u = URL.createObjectURL(blob); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; }); }
+const toBlob = (cv, q) => new Promise(r => cv.toBlob(b => r(b), 'image/jpeg', q));
+async function processCoverSrc(src) {
+  try {
+    const mk = s => { const cv = document.createElement('canvas'); const k = Math.min(1, s / Math.max(src.width, src.height)); cv.width = Math.max(1, Math.round(src.width * k)); cv.height = Math.max(1, Math.round(src.height * k)); cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height); return cv; };
+    const fullB = await toBlob(mk(800), 0.86), thumb = await toBlob(mk(200), 0.82);
+    const c = mk(24); const pal = paletteFrom(c.getContext('2d').getImageData(0, 0, c.width, c.height));
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let L = 0, Sx = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]) / 255, mn = Math.min(d[i], d[i + 1], d[i + 2]) / 255; L += (mx + mn) / 2; Sx += mx ? (mx - mn) / mx : 0; n++; }
+    return { full: fullB, thumb, pal, cl: +(L / n).toFixed(2), cs: +(Sx / n).toFixed(2) };
+  } catch (e) { return null; }
+}
+async function processCover(pic) {
+  try { let t = String(pic.format || 'image/jpeg').toLowerCase(); if (!t.includes('/')) t = 'image/' + (t === 'jpg' ? 'jpeg' : t); const im = await loadImg(new Blob([new Uint8Array(pic.data)], { type: t })); return processCoverSrc(im); }
+  catch (e) { return null; }
+}
+function getDur(blob) {
+  return new Promise(res => {
+    const a = document.createElement('audio'); const u = URL.createObjectURL(blob); let done = false;
+    const fin = v => { if (done) return; done = true; URL.revokeObjectURL(u); a.removeAttribute('src'); try { a.load(); } catch (e) {} res(v); };
+    a.preload = 'metadata'; a.onloadedmetadata = () => fin(isFinite(a.duration) ? a.duration : 0); a.onerror = () => fin(0); setTimeout(() => fin(0), 5000); a.src = u;
+  });
+}
+const kbpsOf = m => (m.dur > 0 && m.size) ? Math.round(m.size * 8 / m.dur / 1000) : null;
+const lyrText = t => (t && typeof t === 'object') ? (t.lyrics || t.text || '') : (t || '');
+function progBox() { const b = document.createElement('div'); b.className = 'prog glass'; document.body.appendChild(b); return b; }
+let persistAsked = false;
+async function askPersist() { if (!persistAsked && navigator.storage && navigator.storage.persist) { persistAsked = true; try { await navigator.storage.persist(); } catch (e) {} } }
+async function importFiles(files) {
+  const all = [...files]; if (!all.length) return;
+  const lyr = all.filter(f => /\.(lrc|txt)$/i.test(f.name)), arr = all.filter(f => !/\.(lrc|txt)$/i.test(f.name));
+  let added = 0, dup = 0, bad = 0; const newIds = []; const box = progBox();
+  for (let i = 0; i < arr.length; i++) {
+    const f = arr[i];
+    box.innerHTML = 'Đang thêm ' + (i + 1) + '/' + arr.length + '<small>' + esc(f.name) + '</small><div class="bar"><i style="width:' + Math.round(i / arr.length * 100) + '%"></i></div>';
+    if ([...SONGS.values()].some(m => m.name === f.name && m.size === f.size)) { dup++; continue; }
+    const type = typeOf(f);
+    if (type && !audio.canPlayType(type) && !/mpeg|mp4|aac|wav/.test(type)) { bad++; continue; }
+    const tags = await readTags(f); const nm = fromName(f.name); const fmtInfo = await readFormat(f);
+    const m = { id: uid(), title: (tags.title || nm.title || f.name).trim(), artist: (tags.artist || nm.artist || '').trim(), album: (tags.album || '').trim(), dur: 0, added: Date.now() + i, size: f.size, type, name: f.name, thumb: null, fmt: fmtInfo, lrc: lyrText(tags.lyrics) || null, plays: 0, last: 0 };
+    let cover = null;
+    if (tags.picture && tags.picture.data) { const c = await processCover(tags.picture); if (c) { m.thumb = c.thumb; m.pal = c.pal; m.cl = c.cl; m.cs = c.cs; cover = c.full; } }
+    m.dur = await getDur(f); m.mood = guessMood(m); m.moodSrc = 'auto';
+    try { await DB.putFile(m.id, new Blob([f], { type: type || 'audio/mpeg' })); if (cover) await DB.putCover(m.id, cover); await DB.putMeta(m); }
+    catch (e) { toast('Hết chỗ lưu trữ trên máy, dừng ở bài ' + (i + 1) + '.'); break; }
+    SONGS.set(m.id, m); added++; newIds.push(m.id);
+  }
+  let la = 0;
+  for (const lf of lyr) {
+    const base = fold(lf.name.replace(/\.(lrc|txt)$/i, ''));
+    const m = [...SONGS.values()].find(s => fold((s.name || '').replace(/\.[a-z0-9]{2,5}$/i, '')) === base || fold(s.title) === base || fold((s.artist ? s.artist + ' - ' : '') + s.title) === base);
+    if (m) { m.lrc = await lf.text(); await DB.putMeta(m).catch(() => {}); la++; }
+  }
+  box.remove(); await askPersist();
+  queueAnalysis(newIds, false);
+  toast((arr.length ? 'Đã thêm ' + added + ' bài' : '') + (la ? (arr.length ? ', ' : '') + 'gắn lời cho ' + la + ' bài' : '') + (dup ? ', bỏ qua ' + dup + ' bài trùng' : '') + (bad ? ', ' + bad + ' file không phát được' : '') + '.');
+  renderPage(); renderMini();
+}
+async function makeDemos() {
+  const box = progBox(); const ids = [];
+  for (let i = 0; i < DEMOS.length; i++) {
+    const d = DEMOS[i]; box.innerHTML = 'Đang tạo bài mẫu ' + (i + 1) + '/' + DEMOS.length + '<small>' + esc(d.title) + '</small><div class="bar"><i style="width:' + Math.round(i / DEMOS.length * 100) + '%"></i></div>';
+    if ([...SONGS.values()].some(m => m.demo && m.title === d.title)) continue;
+    const secs = 36; let wav;
+    try { wav = await renderDemo(d, secs); } catch (e) { box.remove(); toast('Máy này không tạo được nhạc mẫu.'); return; }
+    const cv = demoCover(d, 800); const c = await processCoverSrc(cv);
+    const m = { id: uid(), title: d.title, artist: 'Nhạc của Toàn', album: 'Nhạc mẫu', dur: secs, added: Date.now() + i, size: wav.size, type: 'audio/wav', name: d.title + '.wav', thumb: c && c.thumb, pal: d.pal, fmt: { codec: 'WAV', lossless: true, sr: 22050, bits: 16, ch: 1 }, lrc: demoLrc(d, secs), mood: d.mood, moodSrc: 'user', demo: true, plays: 0, last: 0 };
+    await DB.putFile(m.id, wav); if (c) await DB.putCover(m.id, c.full); await DB.putMeta(m);
+    SONGS.set(m.id, m); ids.push(m.id);
+  }
+  box.remove(); queueAnalysis(ids, false); toast('Đã tạo ' + ids.length + ' bài mẫu. Xóa lúc nào cũng được.'); renderPage();
+}
+
+/* ================= player ================= */
+function silentWav() {
+  const n = 1600, b = new Uint8Array(44 + n), v = new DataView(b.buffer); const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 16000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+  let s = ''; b.forEach(x => { s += String.fromCharCode(x); }); return 'data:audio/wav;base64,' + btoa(s);
+}
+let unlocked = false, intent = false;
+function unlock() {
+  if (unlocked) return; unlocked = true;
+  try { if (!audio.getAttribute('src')) audio.src = silentWav(); audio.muted = true; const p = audio.play(); const done = () => { if (!intent) audio.pause(); audio.muted = false; }; if (p) p.then(done).catch(() => { audio.muted = false; }); else done(); }
+  catch (e) { audio.muted = false; }
+}
+async function loadSong(id, play, pos) {
+  const m = SONGS.get(id); if (!m) return;
+  const blob = await DB.getFile(id); if (!blob) { toast('Không tìm thấy file của bài này.'); return; }
+  if (play) intent = true;
+  if (curUrl) URL.revokeObjectURL(curUrl);
+  curUrl = URL.createObjectURL(blob); curId = id; P.pos = pos || 0;
+  audio.src = curUrl;
+  if (pos) { const set = () => { try { audio.currentTime = pos; } catch (e) {} audio.removeEventListener('loadedmetadata', set); }; audio.addEventListener('loadedmetadata', set); }
+  if (play) { m.plays = (m.plays || 0) + 1; m.last = Date.now(); DB.putMeta(m).catch(() => {}); try { await audio.play(); } catch (e) { toast('Bấm nút phát để nghe.'); } }
+  if (!m.feat) queueAnalysis([id], true);
+  updateMS(); onSongChange();
+}
+function playIds(ids, start, opts = {}) {
+  if (!ids.length) return;
+  P.base = ids.slice(); P.src = opts.src || 'Thư viện';
+  if (opts.shuffle !== undefined) P.shuffle = opts.shuffle;
+  if (P.shuffle) { const first = start == null ? ids[rnd(ids.length)] : ids[start]; P.queue = [first].concat(shuffle(ids.filter(x => x !== first))); P.qi = 0; }
+  else { P.queue = ids.slice(); P.qi = start || 0; }
+  saveP(); loadSong(P.queue[P.qi], true, 0);
+}
+function toggle() { if (!cur()) return; if (curId !== P.queue[P.qi]) return loadSong(P.queue[P.qi], true, P.pos); if (audio.paused) { intent = true; audio.muted = false; audio.play().catch(() => {}); } else { intent = false; audio.pause(); } }
+let sleepAt = 0, sleepEnd = false, sleepTimer = null;
+function next(auto) {
+  if (!P.queue.length) return;
+  if (auto && sleepEnd) { clearSleep(); audio.pause(); return; }
+  if (auto && P.repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  if (P.qi + 1 < P.queue.length) P.qi++;
+  else if (P.repeat === 'all' || !auto) { if (P.shuffle && P.queue.length > 2) { const last = P.queue[P.qi]; P.queue = shuffle(P.base); if (P.queue[0] === last) P.queue.push(P.queue.shift()); } P.qi = 0; }
+  else { audio.pause(); audio.currentTime = 0; return; }
+  saveP(); loadSong(P.queue[P.qi], true, 0);
+}
+function prev() { if (!P.queue.length) return; if (audio.currentTime > 3 || (P.qi === 0 && P.repeat !== 'all')) { audio.currentTime = 0; return; } P.qi = P.qi > 0 ? P.qi - 1 : P.queue.length - 1; saveP(); loadSong(P.queue[P.qi], true, 0); }
+function setShuffle(on) { const id = P.queue[P.qi]; P.shuffle = on; if (!P.base.length) P.base = P.queue.slice(); if (on) { P.queue = [id].concat(shuffle(P.base.filter(x => x !== id))); P.qi = 0; } else { P.queue = P.base.slice(); P.qi = Math.max(0, P.queue.indexOf(id)); } saveP(); updateNP(); }
+function updateMS() {
+  if (!('mediaSession' in navigator)) return; const m = cur(); if (!m) return;
+  const meta = art => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.title, artist: m.artist || '', album: m.album || '', artwork: art }); } catch (e) {} };
+  meta(m.thumb ? [{ src: tURL(m), sizes: '200x200', type: 'image/jpeg' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }]);
+  if (m.thumb && curId === m.id) fullCover(m).then(u => { if (u && cur() === m) meta([{ src: u, sizes: '800x800', type: 'image/jpeg' }]); });
+}
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => { if (audio.paused) toggle(); }); h('pause', () => { intent = false; audio.pause(); });
+  h('nexttrack', () => next(false)); h('previoustrack', () => prev());
+  h('seekto', d => { if (d && isFinite(d.seekTime)) audio.currentTime = d.seekTime; });
+  h('seekbackward', () => { audio.currentTime = Math.max(0, audio.currentTime - 10); }); h('seekforward', () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); });
+}
+let lastSave = 0;
+audio.addEventListener('timeupdate', () => {
+  const now = Date.now();
+  if (now - lastSave > 4000) { lastSave = now; saveP(); try { if (navigator.mediaSession && navigator.mediaSession.setPositionState && isFinite(audio.duration)) navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {} }
+  paintTime();
+});
+audio.addEventListener('ended', () => next(true));
+audio.addEventListener('play', onPlayState); audio.addEventListener('pause', () => { saveP(); onPlayState(); });
+audio.addEventListener('loadedmetadata', () => { const m = SONGS.get(curId); if (m && isFinite(audio.duration) && Math.abs((m.dur || 0) - audio.duration) > 1) { m.dur = audio.duration; DB.putMeta(m).catch(() => {}); } paintTime(); });
+audio.addEventListener('error', () => { if (curUrl && audio.src === curUrl) toast('Không phát được file này.'); });
+function clearSleep() { clearInterval(sleepTimer); sleepTimer = null; sleepAt = 0; sleepEnd = false; paintSleep(); }
+function setSleep(min) {
+  clearInterval(sleepTimer); sleepTimer = null; sleepAt = 0; sleepEnd = false;
+  if (min === 'end') sleepEnd = true;
+  else if (min) { sleepAt = Date.now() + min * 60000; sleepTimer = setInterval(() => { if (Date.now() >= sleepAt) { audio.pause(); clearSleep(); toast('Đã tắt nhạc theo hẹn giờ.'); } else paintSleep(); }, 1000); }
+  paintSleep();
+}
+const sleepLabel = () => sleepEnd ? 'Hết bài này' : sleepAt ? fmt((sleepAt - Date.now()) / 1000) : 'Hẹn giờ';
+
+/* ================= mood analysis ================= */
+const anQ = []; let anBusy = false;
+function queueAnalysis(ids, front) { ids.forEach(id => { const m = SONGS.get(id); if (!m || m.feat || anQ.includes(id)) return; front ? anQ.unshift(id) : anQ.push(id); }); runAnalysis(); }
+async function runAnalysis() {
+  if (anBusy) return; anBusy = true;
+  while (anQ.length) {
+    const id = anQ[0]; const m = SONGS.get(id);
+    if (m && !m.feat) {
+      try { const blob = await DB.getFile(id); m.feat = (blob && await analyzeAudio(blob)) || { fail: 1 }; } catch (e) { m.feat = { fail: 1 }; }
+      if (m.moodSrc !== 'user') { m.mood = guessMood(m); m.moodSrc = 'auto'; }
+      await DB.putMeta(m).catch(() => {});
+      if (cur() === m) { buildWave(); setMesh(); const pm = $('#pmood'); if (pm) pm.textContent = moodLabel(m); }
+      softPage();
+    }
+    anQ.shift(); await sleepMs(120);
+  }
+  anBusy = false;
+}
+
+/* ================= spring physics ================= */
+function spring(key, from, to, apply, done) {
+  const st = spring.S[key] || (spring.S[key] = { x: from, v: 0, raf: 0 });
+  if (from != null && !st.raf) st.x = from;
+  st.to = to; st.apply = apply; st.done = done;
+  if (st.raf) return;
+  let last = performance.now();
+  const step = t => {
+    const dt = Math.min(.032, (t - last) / 1000); last = t;
+    const f = -300 * (st.x - st.to) - 30 * st.v; st.v += f * dt; st.x += st.v * dt; st.apply(st.x);
+    if (Math.abs(st.v) < .002 && Math.abs(st.x - st.to) < .0005) { st.x = st.to; st.apply(st.x); st.raf = 0; st.v = 0; if (st.done) st.done(); return; }
+    st.raf = requestAnimationFrame(step);
+  };
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { st.x = to; apply(to); if (done) done(); return; }
+  st.raf = requestAnimationFrame(step);
+}
+spring.S = {};
+
+/* ================= views ================= */
+let TAB = 'home', LIBSEG = 'songs', SUB = null, Q = '', MOODF = '', SORT = lsGet('nhac-sort', 'added'), OPEN = false, LYR = false, CTX = {};
+function applyTheme() { const r = document.documentElement; r.dataset.font = TH.font; r.dataset.glass = TH.glass; }
+function setMesh() { const p = palOf(cur()); const r = document.documentElement.style; r.setProperty('--c1', p[0]); r.setProperty('--c2', p[1]); r.setProperty('--c3', p[2]); }
+function greet() { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng, Toàn' : h < 14 ? 'Chào buổi trưa, Toàn' : h < 18 ? 'Chào buổi chiều, Toàn' : 'Chào buổi tối, Toàn'; }
+function badgeHtml(m) { const b = gridBadge(m.fmt); return b ? '<span class="qb">' + b + '</span>' : ''; }
+function card(m, ctx, i) {
+  return '<button class="card" data-act="playrow" data-ctx="' + ctx + '" data-i="' + i + '"><span class="cart" style="' + artStyle(m) + '">' + artTxt(m) + badgeHtml(m) + '</span><span class="ct">' + esc(m.title) + '</span><span class="ca">' + esc(m.artist || 'Không rõ ca sĩ') + '</span></button>';
+}
+function row(m, ctx, i, extra) {
+  const isCur = cur() && cur().id === m.id; const md = MOODS[m.mood];
+  const eq = isCur ? '<span class="eq' + (audio.paused ? ' paused' : '') + '"><i></i><i></i><i></i></span>' : '';
+  return '<div class="row' + (isCur ? ' cur' : '') + '"><button class="main" data-act="playrow" data-ctx="' + ctx + '" data-i="' + i + '"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><span class="meta"><span class="t">' + eq + esc(m.title) + '</span><span class="a">' + (md ? '<span class="mtag" style="--mc:' + md.acc + '">' + md.name + '</span>' : '') + esc(m.artist || 'Không rõ ca sĩ') + '</span></span><span class="dur">' + fmt(m.dur) + '</span></button>' + (extra || '') +
+    '<button class="more" data-act="songmenu" data-id="' + m.id + '" aria-label="Tùy chọn cho ' + esc(m.title) + '">' + IC.more + '</button></div>';
+}
+const rows = (list, ctx, extra) => list.length ? list.map((m, i) => row(m, ctx, i, extra && extra(m, i))).join('') : '<p class="muted pad">Không có bài nào ở đây.</p>';
+function sorted() { const a = [...SONGS.values()]; if (SORT === 'title') a.sort((x, y) => fold(x.title).localeCompare(fold(y.title))); else if (SORT === 'artist') a.sort((x, y) => fold(x.artist || '~').localeCompare(fold(y.artist || '~')) || fold(x.title).localeCompare(fold(y.title))); else a.sort((x, y) => y.added - x.added); return a; }
+function pageHead(title, sub, btns) { return '<header class="ph"><div class="ph-t"><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><div class="ph-b">' + (btns || '') + '</div></header>'; }
+const btnAdd = '<button class="gbtn icon" data-act="add" aria-label="Thêm nhạc">' + IC.plus + '</button>';
+const btnStudio = '<button class="gbtn icon" data-act="studio" aria-label="Theme Studio">' + IC.sliders + '</button>';
+function vHome() {
+  const all = [...SONGS.values()]; const total = all.reduce((s, x) => s + (x.size || 0), 0);
+  let h = pageHead(greet(), all.length ? all.length + ' bài trong máy, ' + mb(total) : 'Thư viện nhạc riêng của bạn', btnStudio + btnAdd);
+  if (!all.length) return h + '<section class="hero glass"><div class="hero-art"></div><h2>Thư viện đang trống</h2><p>Thêm file MP3, M4A, FLAC hoặc WAV từ app Tệp. Có file lời .lrc cùng tên thì chọn kèm luôn, app sẽ tự gắn lời.</p><div class="hero-b"><button class="pbtn" data-act="add">' + IC.plus + 'Thêm nhạc</button><button class="gbtn" data-act="demos">' + IC.spark + 'Tạo 4 bài mẫu</button></div><p class="small muted">Bài mẫu do app tự tạo ngay trên máy, có lời và ảnh bìa để bạn thử giao diện. Xóa lúc nào cũng được.</p></section>';
+  const recent = all.filter(m => m.last).sort((a, b) => b.last - a.last).slice(0, 6);
+  const fresh = all.slice().sort((a, b) => b.added - a.added).slice(0, 6);
+  const show = recent.length >= 2 ? recent : fresh; CTX.home = show.map(m => m.id);
+  h += '<section class="sec"><h2>' + (show === recent ? 'Nghe gần đây' : 'Mới thêm') + '</h2><div class="grid">' + show.map((m, i) => card(m, 'home', i)).join('') + '</div></section>';
+  const cnt = {}; all.forEach(m => { cnt[m.mood] = (cnt[m.mood] || 0) + 1; });
+  h += '<section class="sec"><h2>Nghe theo mood</h2><div class="hscroll">' + Object.keys(MOODS).filter(k => cnt[k]).map(k => '<button class="moodc" data-act="playmood" data-m="' + k + '" style="background:' + MOODS[k].sw + '"><b>' + MOODS[k].name + '</b><span>' + cnt[k] + ' bài</span></button>').join('') + '</div></section>';
+  const lossless = all.filter(m => m.fmt && m.fmt.lossless);
+  if (lossless.length) { CTX.lossless = lossless.map(m => m.id); h += '<section class="sec"><h2>Lossless trong máy</h2><div class="hscroll">' + lossless.slice(0, 12).map((m, i) => '<div class="hs-card">' + card(m, 'lossless', i) + '</div>').join('') + '</div></section>'; }
+  return h;
+}
+function albums() { const map = new Map(); for (const m of SONGS.values()) { const k = (m.album || 'Không rõ album') + '\u0001' + (m.album ? (m.artist || '') : ''); if (!map.has(k)) map.set(k, { name: m.album || 'Không rõ album', artist: m.album ? m.artist : '', songs: [] }); map.get(k).songs.push(m); } return [...map.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name))); }
+function vLibrary() {
+  if (SUB && SUB.type === 'album') {
+    const al = albums().find(a => a.name === SUB.name && (a.artist || '') === (SUB.artist || '')); if (!al) { SUB = null; return vLibrary(); }
+    const list = al.songs.slice().sort((a, b) => fold(a.title).localeCompare(fold(b.title))); CTX.sub = list.map(m => m.id); const m0 = list.find(m => m.thumb) || list[0];
+    return '<button class="backl" data-act="subback">' + IC.back + 'Album</button><div class="alhead"><span class="cart big" style="' + artStyle(m0) + '">' + artTxt(m0) + '</span><div><h1>' + esc(al.name) + '</h1><p class="muted">' + esc(al.artist || '') + (al.artist ? ', ' : '') + list.length + ' bài</p></div></div>' +
+      '<div class="acts"><button class="pbtn" data-act="playsub">' + IC.play + 'Phát</button><button class="gbtn" data-act="shufflesub">' + IC.shuffle + 'Ngẫu nhiên</button></div><div class="list glass">' + rows(list, 'sub') + '</div>';
+  }
+  if (SUB && SUB.type === 'list') {
+    const l = LISTS.find(x => x.id === SUB.id); if (!l) { SUB = null; return vLibrary(); }
+    l.songs = l.songs.filter(id => SONGS.has(id)); CTX.sub = l.songs.slice(); const list = l.songs.map(id => SONGS.get(id));
+    return '<button class="backl" data-act="subback">' + IC.back + 'Playlist</button>' + pageHead(esc(l.name), list.length + ' bài', '<button class="gbtn icon" data-act="listmenu" aria-label="Tùy chọn playlist">' + IC.more + '</button>') +
+      (list.length ? '<div class="acts"><button class="pbtn" data-act="playsub">' + IC.play + 'Phát</button><button class="gbtn" data-act="shufflesub">' + IC.shuffle + 'Ngẫu nhiên</button></div><div class="list glass inlist">' + rows(list, 'sub', (m, i) => '<button class="mv" data-act="mvup" data-i="' + i + '" aria-label="Lên">' + IC.up + '</button><button class="mv" data-act="mvdn" data-i="' + i + '" aria-label="Xuống">' + IC.dn + '</button>') + '</div>' : '<p class="muted pad">Playlist trống. Bấm nút ba chấm ở một bài rồi chọn Thêm vào playlist.</p>');
+  }
+  let h = pageHead('Thư viện', SONGS.size + ' bài, ' + albums().length + ' album, ' + LISTS.length + ' playlist', btnAdd);
+  h += '<div class="seg glass">' + [['songs', 'Bài hát'], ['albums', 'Album'], ['lists', 'Playlist']].map(([k, l]) => '<button class="' + (LIBSEG === k ? 'on' : '') + '" data-act="seg" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
+  if (LIBSEG === 'songs') {
+    const list = sorted(); CTX.songs = list.map(m => m.id);
+    h += '<div class="acts"><button class="pbtn" data-act="playall">' + IC.play + 'Phát tất cả</button><button class="gbtn" data-act="shuffleall">' + IC.shuffle + 'Ngẫu nhiên</button><select id="sort" class="gsel" aria-label="Sắp xếp"><option value="added"' + (SORT === 'added' ? ' selected' : '') + '>Mới thêm</option><option value="title"' + (SORT === 'title' ? ' selected' : '') + '>Tên bài</option><option value="artist"' + (SORT === 'artist' ? ' selected' : '') + '>Ca sĩ</option></select></div><div class="list glass">' + rows(list, 'songs') + '</div><p class="muted small pad" id="usage"></p>';
+  } else if (LIBSEG === 'albums') {
+    const al = albums(); h += al.length ? '<div class="grid">' + al.map((a, i) => { const m0 = a.songs.find(m => m.thumb) || a.songs[0]; return '<button class="card" data-act="openalbum" data-i="' + i + '"><span class="cart" style="' + artStyle(m0) + '">' + artTxt(m0) + '</span><span class="ct">' + esc(a.name) + '</span><span class="ca">' + esc(a.artist || '') + (a.artist ? ', ' : '') + a.songs.length + ' bài</span></button>'; }).join('') + '</div>' : '<p class="muted pad">Chưa có album nào.</p>';
+  } else {
+    h += '<div class="acts"><button class="gbtn" data-act="newlist">' + IC.plus + 'Tạo playlist</button></div>' + (LISTS.length ? '<div class="list glass">' + LISTS.map(l => { const m0 = SONGS.get(l.songs.find(id => SONGS.has(id))); return '<div class="row"><button class="main" data-act="openlist" data-id="' + l.id + '"><span class="art" style="' + (m0 ? artStyle(m0) : 'background:' + hashColor(l.name)) + '">' + (m0 ? artTxt(m0) : esc(l.name.charAt(0).toUpperCase())) + '</span><span class="meta"><span class="t">' + esc(l.name) + '</span><span class="a">' + l.songs.filter(id => SONGS.has(id)).length + ' bài</span></span></button></div>'; }).join('') + '</div>' : '<p class="muted pad">Chưa có playlist nào.</p>');
+  }
+  return h;
+}
+function searchResults() { const q = fold(Q).trim(); let a = sorted(); if (MOODF) a = a.filter(m => m.mood === MOODF); if (q) a = a.filter(m => fold(m.title + ' ' + m.artist + ' ' + m.album).includes(q)); return a; }
+function vSearch() {
+  const cnt = {}; SONGS.forEach(m => { cnt[m.mood] = (cnt[m.mood] || 0) + 1; });
+  let h = pageHead('Tìm kiếm', '', '') + '<label class="sbox glass">' + IC.search + '<input id="q" type="search" placeholder="Tên bài, ca sĩ, album" value="' + esc(Q) + '" autocomplete="off" enterkeyhint="search"></label>';
+  h += '<div class="chips"><button class="chip' + (!MOODF ? ' on' : '') + '" data-act="moodf" data-m="">Tất cả</button>' + Object.keys(MOODS).filter(k => cnt[k]).map(k => '<button class="chip' + (MOODF === k ? ' on' : '') + '" data-act="moodf" data-m="' + k + '"><i style="background:' + MOODS[k].acc + '"></i>' + MOODS[k].name + '</button>').join('') + '</div>';
+  const res = searchResults(); CTX.search = res.map(m => m.id);
+  h += (Q || MOODF) ? '<div class="list glass" id="sres">' + rows(res, 'search') + '</div>' : '<p class="muted pad">Gõ tên bài, ca sĩ hoặc album. Không cần gõ dấu: “duong ve” vẫn ra “Đường Về”.</p>';
+  return h;
+}
+let pageTimer = null;
+function softPage() { clearTimeout(pageTimer); pageTimer = setTimeout(() => { if (document.activeElement && document.activeElement.id === 'q') return; renderPage(); }, 500); }
+function renderPage() {
+  const pg = $('#page'); const y = window.scrollY;
+  pg.innerHTML = TAB === 'home' ? vHome() : TAB === 'lib' ? vLibrary() : vSearch();
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.k === TAB));
+  const q = $('#q'); if (q) q.addEventListener('input', () => { Q = q.value; const r = searchResults(); CTX.search = r.map(m => m.id); const box = $('#sres'); if (box) box.innerHTML = rows(r, 'search'); else renderPageKeepFocus(); });
+  const so = $('#sort'); if (so) so.addEventListener('change', () => { SORT = so.value; lsSet('nhac-sort', SORT); renderPage(); });
+  window.scrollTo(0, y); usage();
+}
+function renderPageKeepFocus() { const q = $('#q'); const pos = q ? q.selectionStart : 0; renderPage(); const q2 = $('#q'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} } }
+function usage() { const u = $('#usage'); if (!u || !navigator.storage || !navigator.storage.estimate) return; navigator.storage.estimate().then(e => { if (u.isConnected && e.usage) u.textContent = 'Nhạc nằm ngay trong máy, nghe không cần mạng. Đang dùng khoảng ' + mb(e.usage) + '.'; }).catch(() => {}); }
+function renderMini() {
+  const box = $('#mini'); const m = cur();
+  if (!m) { box.innerHTML = ''; document.body.classList.remove('has-mini'); return; }
+  document.body.classList.add('has-mini');
+  box.innerHTML = '<div class="mini glass"><button class="mopen" data-act="openplayer" aria-label="Mở màn hình đang phát"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><span class="meta"><span class="t">' + esc(m.title) + '</span><span class="a">' + esc(m.artist || 'Không rõ ca sĩ') + '</span></span></button><button class="mctl" data-act="toggle" aria-label="' + (audio.paused ? 'Phát' : 'Tạm dừng') + '">' + (audio.paused ? IC.play : IC.pause) + '</button><button class="mctl" data-act="next" aria-label="Bài tiếp">' + IC.next + '</button><i class="mbar" id="mbar"></i></div>';
+  paintTime();
+}
+
+/* ================= Now Playing ================= */
+const PRESETS = { glass: 'Kính hiện đại', vinyl: 'Đĩa than', full: 'Tràn viền', mood: 'Khung cảnh mood' };
+function moodLabel(m) { if (!m.feat && m.moodSrc !== 'user' && anQ.includes(m.id)) return 'Đang nghe thử để đoán mood…'; const md = MOODS[m.mood] || MOODS.chill; return md.name; }
+function buildNP() {
+  const np = $('#np'); const m = cur(); if (!m) return;
+  np.dataset.preset = TH.preset; np.classList.toggle('lyr', LYR);
+  const u = tURL(m);
+  let bg = '<div class="np-mesh"><i></i><i></i><i></i></div>';
+  if (TH.preset === 'full') bg = '<div class="np-full" id="npfull" style="' + artStyle(m) + '"></div>';
+  if (TH.preset === 'mood') bg = '<div class="slot" id="pslot"></div>';
+  let stage = '';
+  if (LYR) stage = lyricsHtml(m);
+  else if (TH.preset === 'glass') stage = '<div class="cover-wrap"><div class="cover" id="cover" style="' + artStyle(m) + '">' + artTxt(m) + '</div></div>';
+  else if (TH.preset === 'vinyl') stage = '<div class="vinyl"><div class="disc" id="disc"><div class="grooves"></div><div class="label" style="' + artStyle(m) + '"></div><div class="spindle"></div></div><div class="sheen"></div><div class="arm" id="arm"><div class="pivot"></div><div class="rod"></div><div class="head"></div></div></div>';
+  else stage = '<div class="stage-gap"></div>';
+  np.innerHTML = '<div class="np-bg">' + bg + '</div><div class="np-scrim"></div><div class="np-in">' +
+    '<header class="np-top"><button class="nbtn" data-act="closeplayer" aria-label="Thu nhỏ">' + IC.down + '</button><div class="np-src"><span>Đang phát từ</span><b>' + esc(P.src) + '</b></div><button class="nbtn" data-act="cyclepreset" aria-label="Đổi kiểu màn hình, đang là ' + PRESETS[TH.preset] + '">' + IC.layout + '</button><button class="nbtn" data-act="songmenu" data-id="' + m.id + '" aria-label="Tùy chọn">' + IC.more + '</button></header>' +
+    '<div class="np-stage" id="stage">' + stage + '</div>' +
+    '<div class="np-info"><div class="np-tt"><h2 class="np-title">' + esc(m.title) + '</h2><p class="np-artist">' + esc(m.artist || 'Không rõ ca sĩ') + (m.album ? ' — ' + esc(m.album) : '') + '</p></div>' +
+    '<div class="np-tags"><button class="qbadge" data-act="signal" id="qbtn">' + esc(qualityLine(m.fmt, kbpsOf(m)) || 'KHÔNG RÕ ĐỊNH DẠNG') + '</button><button class="mchip" data-act="moodsheet"><i style="background:' + (MOODS[m.mood] || MOODS.chill).acc + '"></i><span id="pmood">' + esc(moodLabel(m)) + '</span></button></div>' +
+    '<div class="sig glass" id="sig" hidden></div></div>' +
+    (TH.viz ? '<canvas class="viz" id="viz" aria-hidden="true"></canvas>' : '') +
+    '<div class="wave" id="wave" role="slider" tabindex="0" aria-label="Thanh tua"><div class="wv dim" id="wvd"></div><div class="wv lit" id="wvl"></div></div><div class="times"><span id="tcur">0:00</span><span id="tleft">--:--</span></div>' +
+    '<div class="ctrls"><button data-act="shuffle" id="bshuf" aria-label="Phát ngẫu nhiên">' + IC.shuffle + '</button><button data-act="prev" aria-label="Bài trước">' + IC.prev + '</button><button class="big" data-act="toggle" id="bplay" aria-label="Phát">' + IC.play + '</button><button data-act="next" aria-label="Bài tiếp">' + IC.next + '</button><button data-act="repeat" id="brep" aria-label="Lặp">' + IC.repeat + '<span class="badge" id="rep1" hidden>1</span></button></div>' +
+    '<div class="np-bottom"><button data-act="lyrics" class="' + (LYR ? 'on' : '') + '">' + IC.mic + 'Lời bài hát</button><button data-act="sleep">' + IC.moon + '<span id="slpt">' + sleepLabel() + '</span></button><button data-act="queue">' + IC.queue + 'Chờ phát</button></div></div>';
+  if (TH.preset === 'mood') { Scene.setMood(MOODS[m.mood] ? m.mood : 'chill'); Scene.mount($('#pslot')); }
+  if (m.thumb) fullCover(m).then(url => { if (!url || cur() !== m) return; const c = $('#cover'); if (c) c.style.backgroundImage = 'url(' + url + ')'; const f = $('#npfull'); if (f) f.style.backgroundImage = 'url(' + url + ')'; const l = $('.label'); if (l) l.style.backgroundImage = 'url(' + url + ')'; });
+  buildWave(); wireNP(); updateNP(true); paintTime(); if (LYR) syncLyrics(true);
+}
+function lyricsHtml(m) {
+  const L = parseLyrics(m.lrc);
+  if (!L) return '<div class="nolyr"><p>Bài này chưa có lời.</p><p class="small">Bạn có file lời .lrc (có mốc thời gian) hoặc .txt thì thêm vào đây.</p><button class="gbtn" data-act="addlyr" data-id="' + m.id + '">' + IC.file + 'Thêm file lời</button></div>';
+  return '<div class="lyr-box' + (L.synced ? ' synced' : '') + '" id="lyr"><div class="lyr-pad"></div>' + L.lines.map((l, i) => '<p class="ly" data-i="' + i + '"' + (L.synced ? ' data-act="lyseek" data-t="' + l.t + '"' : '') + '>' + (esc(l.x) || '♪') + '</p>').join('') + '<div class="lyr-pad"></div></div>' + (L.synced ? '' : '<p class="lyr-note">Lời không có mốc thời gian nên không tự chạy theo nhạc.</p>');
+}
+let lyrIdx = -1, lyrHold = 0, LYRC = null;
+function syncLyrics(force) {
+  const box = $('#lyr'); if (!box || !box.classList.contains('synced')) return;
+  const m = cur(); if (!LYRC || LYRC.id !== m.id) LYRC = { id: m.id, L: parseLyrics(m.lrc) };
+  const L = LYRC.L; if (!L) return; const t = audio.currentTime || 0;
+  let i = -1, lo = 0, hi = L.lines.length - 1; while (lo <= hi) { const mid = (lo + hi) >> 1; if (L.lines[mid].t <= t + .15) { i = mid; lo = mid + 1; } else hi = mid - 1; }
+  if (i === lyrIdx && !force) return; lyrIdx = i;
+  box.querySelectorAll('.ly').forEach((el, k) => { el.classList.toggle('on', k === i); el.classList.toggle('past', k < i); });
+  if (Date.now() < lyrHold) return;
+  const el = box.querySelector('.ly[data-i="' + Math.max(0, i) + '"]'); if (el) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: force ? 'auto' : 'smooth' });
+}
+function pseudoWave(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const a = []; for (let i = 0; i < 64; i++) { h = (h * 1103515245 + 12345) >>> 0; a.push(.25 + (h % 1000) / 1000 * .45); } return a; }
+function buildWave() {
+  const m = cur(); const d = $('#wvd'), l = $('#wvl'); if (!m || !d) return;
+  const w = (m.feat && m.feat.wave) || pseudoWave(m.id); const html = w.map(v => '<i style="height:' + Math.round(12 + v * 88) + '%"></i>').join('');
+  d.innerHTML = html; l.innerHTML = html; $('#wave').classList.toggle('est', !(m.feat && m.feat.wave));
+}
+function wireNP() {
+  const wave = $('#wave'); if (!wave) return; let drag = false;
+  const seekAt = x => { const r = wave.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (x - r.left) / r.width)); const d = isFinite(audio.duration) ? audio.duration : 0; if (d) { audio.currentTime = p * d; paintTime(); } };
+  wave.addEventListener('pointerdown', e => { if (curId !== P.queue[P.qi]) return; drag = true; wave.setPointerCapture(e.pointerId); seekAt(e.clientX); });
+  wave.addEventListener('pointermove', e => { if (drag) seekAt(e.clientX); });
+  wave.addEventListener('pointerup', () => { drag = false; }); wave.addEventListener('pointercancel', () => { drag = false; });
+  wave.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { audio.currentTime += 5; e.preventDefault(); } if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0, audio.currentTime - 5); e.preventDefault(); } });
+  const ly = $('#lyr'); if (ly) { const hold = () => { lyrHold = Date.now() + 3500; }; ly.addEventListener('touchstart', hold, { passive: true }); ly.addEventListener('wheel', hold, { passive: true }); }
+}
+function updateNP(instant) {
+  const np = $('#np'); if (!np || !np.firstChild) return;
+  const playing = !audio.paused;
+  const bp = $('#bplay'); if (bp) { bp.innerHTML = playing ? IC.pause : IC.play; bp.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát'); }
+  const bs = $('#bshuf'); if (bs) { bs.classList.toggle('on', P.shuffle); bs.setAttribute('aria-label', 'Phát ngẫu nhiên: ' + (P.shuffle ? 'bật' : 'tắt')); }
+  const br = $('#brep'); if (br) { br.classList.toggle('on', P.repeat !== 'off'); $('#rep1').hidden = P.repeat !== 'one'; br.setAttribute('aria-label', 'Lặp: ' + ({ off: 'tắt', all: 'cả danh sách', one: 'một bài' }[P.repeat])); }
+  np.classList.toggle('playing', playing);
+  const cover = $('#cover');
+  if (cover) { const to = playing ? 1 : .92; const ap = x => { cover.style.transform = 'scale(' + x + ')'; cover.style.filter = 'saturate(' + (0.75 + (x - .92) / .08 * .25) + ')'; }; if (instant) { spring.S.cover = null; ap(to); spring.S.cover = { x: to, v: 0, raf: 0 }; } else spring('cover', null, to, ap); }
+  const arm = $('#arm');
+  if (arm) { const to = playing ? 20 : -8; const ap = x => { arm.style.transform = 'rotate(' + x + 'deg)'; }; if (instant) { ap(to); spring.S.arm = { x: to, v: 0, raf: 0 }; } else spring('arm', null, to, ap); }
+  if (TH.viz && OPEN) startViz();
+}
+function paintTime() {
+  const d = audio.duration, t = audio.readyState ? audio.currentTime : (P.pos || 0); const m = cur();
+  const dur = isFinite(d) && d > 0 ? d : (m && m.dur) || 0; const p = dur ? Math.min(1, t / dur) : 0;
+  const mbar = $('#mbar'); if (mbar) mbar.style.transform = 'scaleX(' + p + ')';
+  if (!OPEN) return;
+  const l = $('#wvl'); if (l) l.style.clipPath = 'inset(0 ' + ((1 - p) * 100) + '% 0 0)';
+  const tc = $('#tcur'); if (tc) { tc.textContent = fmt(t) === '--:--' ? '0:00' : fmt(t); $('#tleft').textContent = dur ? '-' + fmt(Math.max(.5, dur - t)) : '--:--'; const w = $('#wave'); w.setAttribute('aria-valuenow', Math.round(t)); w.setAttribute('aria-valuetext', fmt(t) + ' trên ' + fmt(dur)); }
+  if (LYR) syncLyrics(false);
+}
+function paintSleep() { const s = $('#slpt'); if (s) s.textContent = sleepLabel(); }
+let vizRaf = 0; const vizV = new Float32Array(28);
+function startViz() { if (vizRaf) return; const tick = ts => { vizRaf = 0; if (!OPEN || !TH.viz) return; drawViz(ts); const settled = audio.paused && vizV.every(v => v < .02); if (!settled) vizRaf = requestAnimationFrame(tick); }; vizRaf = requestAnimationFrame(tick); }
+function drawViz(ts) {
+  const cv = $('#viz'); if (!cv) return; const k = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
+  const c = cv.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h);
+  const m = cur(); const env = m && m.feat && m.feat.env; const t = audio.currentTime || 0;
+  let base = .5; if (env && env.length) { const x = t * 4, i0 = Math.min(env.length - 1, Math.floor(x)), i1 = Math.min(env.length - 1, i0 + 1); base = (env[i0] + (env[i1] - env[i0]) * (x - i0)) / 255; }
+  const bpm = (m && m.feat && m.feat.bpm) || 110; const ph = (t * bpm / 60) % 1; const kick = Math.exp(-ph * 6);
+  const n = vizV.length, bw = w / n;
+  for (let i = 0; i < n; i++) {
+    const f = i / (n - 1); const shape = (1 - f * .55) * (.6 + .4 * Math.sin(ts / 260 + i * 1.7) * Math.sin(ts / 410 + i * .6));
+    const target = audio.paused ? 0 : Math.min(1, Math.max(.1, Math.pow(base, .6) * shape * (.95 + .45 * (f < .3 ? kick : Math.random() * .7))));
+    vizV[i] += (target - vizV[i]) * (target > vizV[i] ? .45 : .12);
+    const bh = Math.max(2, vizV[i] * h); c.fillStyle = 'rgba(255,255,255,' + (.35 + vizV[i] * .55) + ')';
+    const x = i * bw + bw * .18, ww = bw * .64, y = (h - bh) / 2; c.beginPath(); if (c.roundRect) c.roundRect(x, y, ww, bh, ww / 2); else c.rect(x, y, ww, bh); c.fill();
+  }
+}
+function openNP() {
+  if (!cur()) return; OPEN = true; const np = $('#np'); buildNP(); np.style.transform = 'translate3d(0,' + window.innerHeight + 'px,0)'; np.hidden = false; np.setAttribute('aria-hidden', 'false'); document.body.classList.add('np-open');
+  const H = window.innerHeight; spring('np', H, 0, x => { np.style.transform = 'translate3d(0,' + x + 'px,0)'; });
+  updateNP(true); startViz();
+}
+function closeNP() {
+  const np = $('#np'); OPEN = false; document.body.classList.remove('np-open'); const H = window.innerHeight;
+  spring('np', null, H, x => { np.style.transform = 'translate3d(0,' + x + 'px,0)'; }, () => { if (!OPEN) { np.hidden = true; np.setAttribute('aria-hidden', 'true'); np.innerHTML = ''; } });
+}
+function onSongChange() { setMesh(); renderMini(); if (OPEN) buildNP(); softPage(); LYRC = null; lyrIdx = -1; }
+function onPlayState() { renderMini(); updateNP(); const eqs = document.querySelectorAll('#page .eq'); eqs.forEach(e => e.classList.toggle('paused', audio.paused)); }
+
+/* ================= sheets ================= */
+function sheet(html, onWire, cls, noAnim) {
+  const keepY = noAnim && $('#scrim .sheet') ? $('#scrim .sheet').scrollTop : 0;
+  closeSheet(); const s = document.createElement('div'); s.className = 'scrim'; s.id = 'scrim';
+  s.innerHTML = '<div class="sheet glass ' + (cls || '') + '" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
+  s.addEventListener('click', e => { if (e.target === s) closeSheet(); });
+  document.body.appendChild(s); const sh = s.firstChild;
+  if (noAnim) sh.scrollTop = keepY; else { sh.style.transform = 'translate3d(0,400px,0)'; spring('sheet', 400, 0, x => { sh.style.transform = 'translate3d(0,' + x + 'px,0)'; }); }
+  if (onWire) onWire(s);
+}
+function closeSheet() { const s = $('#scrim'); if (s) s.remove(); }
+function askText(title, val, okLabel, cb) {
+  sheet('<h3>' + esc(title) + '</h3><input type="text" class="tin" id="tx" maxlength="60" autocomplete="off"><div class="sacts"><button class="gbtn" data-act="closesheet">Hủy</button><button class="pbtn" id="txok">' + esc(okLabel) + '</button></div>', s => {
+    const i = $('#tx', s); i.value = val || ''; setTimeout(() => i.focus(), 60);
+    const go = () => { const v = i.value.trim(); if (!v) { i.focus(); return; } closeSheet(); cb(v); };
+    $('#txok', s).addEventListener('click', go); i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  });
+}
+function confirmSheet(text, okLabel, cb) { sheet('<h3>' + esc(text) + '</h3><div class="sacts"><button class="gbtn" data-act="closesheet">Hủy</button><button class="pbtn danger" id="cok">' + esc(okLabel) + '</button></div>', s => { $('#cok', s).addEventListener('click', () => { closeSheet(); cb(); }); }); }
+let MENU_ID = null, MOOD_ID = null;
+function songMenu(id) {
+  const m = SONGS.get(id); if (!m) return; MENU_ID = id;
+  sheet('<div class="sh-head"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><div><h3>' + esc(m.title) + '</h3><p class="muted small">' + esc(m.artist || 'Không rõ ca sĩ') + '</p></div></div>' +
+    '<button class="opt" data-act="m-next">' + IC.nextup + 'Phát tiếp theo</button><button class="opt" data-act="m-addlist">' + IC.listadd + 'Thêm vào playlist</button>' +
+    (SUB && SUB.type === 'list' && TAB === 'lib' && !OPEN ? '<button class="opt" data-act="m-rmlist">' + IC.x + 'Bỏ khỏi playlist này</button>' : '') +
+    '<button class="opt" data-act="m-mood">' + IC.spark + 'Đổi mood (đang là ' + (MOODS[m.mood] || MOODS.chill).name + ')</button><button class="opt" data-act="addlyr" data-id="' + m.id + '">' + IC.file + (m.lrc ? 'Thay file lời bài hát' : 'Thêm file lời bài hát') + '</button>' +
+    '<button class="opt" data-act="m-edit">' + IC.edit + 'Sửa tên bài, ca sĩ</button><button class="opt danger" data-act="m-del">' + IC.trash + 'Xóa khỏi máy</button>');
+}
+function moodSheet(id) {
+  const m = SONGS.get(id); if (!m) return; MOOD_ID = id;
+  sheet('<h3>Mood cho bài này</h3><p class="muted small">' + esc(m.title) + (m.moodSrc === 'user' ? ', bạn tự chọn' : ', app đang đoán') + '. Mood quyết định khung cảnh khi chọn kiểu “Khung cảnh mood”, và màu nền khi bài không có ảnh bìa.</p><div class="mgrid">' +
+    Object.keys(MOODS).map(k => '<button class="mt' + (m.mood === k ? ' on' : '') + '" data-act="setmood" data-m="' + k + '" style="background:' + MOODS[k].sw + '"><b>' + MOODS[k].name + '</b><span>' + MOODS[k].scene + '</span></button>').join('') +
+    '</div>' + (m.moodSrc === 'user' && !m.demo ? '<button class="opt" data-act="moodauto">' + IC.spark + 'Để app tự đoán lại</button>' : ''));
+}
+function studioSheet(noAnim) {
+  const seg = (key, opts) => '<div class="sseg">' + opts.map(([v, l]) => '<button class="' + (TH[key] === v ? 'on' : '') + '" data-act="th" data-k="' + key + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
+  sheet('<h3>Theme Studio</h3><p class="muted small">Tùy biến màn hình đang phát. Thay đổi áp dụng ngay.</p>' +
+    '<p class="lbl">Kiểu màn hình đang phát</p><div class="pgrid">' + Object.keys(PRESETS).map(k => '<button class="pt' + (TH.preset === k ? ' on' : '') + '" data-act="th" data-k="preset" data-v="' + k + '"><span class="pv pv-' + k + '"><i></i></span><b>' + PRESETS[k] + '</b></button>').join('') + '</div>' +
+    '<p class="lbl">Audio visualizer</p>' + seg('viz', [[true, 'Bật'], [false, 'Tắt']]) +
+    '<p class="lbl">Kiểu chữ</p>' + seg('font', [['sans', 'Hiện đại'], ['serif', 'Tạp chí']]) +
+    '<p class="lbl">Độ mờ kính</p>' + seg('glass', [['low', 'Thấp'], ['high', 'Cao']]), null, 'studio', noAnim);
+}
+function signalPop() {
+  const box = $('#sig'); if (!box) return; if (!box.hidden) { box.hidden = true; return; }
+  const m = cur(); const f = m.fmt || {}; const kb = kbpsOf(m);
+  const src = (f.codec || '?') + (f.lossless ? (f.bits && f.sr ? ' ' + f.bits + '-bit / ' + khz(f.sr) + ' kHz' : '') : (kb ? ' ~' + kb + ' kbps' : '') + (f.sr ? ', ' + khz(f.sr) + ' kHz' : ''));
+  box.innerHTML = '<p class="sg-h">Đường đi của âm thanh</p><ol class="path"><li><b>Nguồn</b><span>File ' + esc(src) + (f.lossless ? ', lossless' : ', nén có mất dữ liệu') + ', lưu ngay trong máy</span></li><li><b>Giải mã</b><span>Safari (WebKit) giải mã sang PCM</span></li><li><b>Xử lý</b><span>iOS trộn âm và đổi tần số mẫu cho khớp thiết bị phát</span></li><li><b>Đầu ra</b><span>Loa hoặc tai nghe đang kết nối</span></li></ol><p class="sg-n">' + (f.lossless ? 'Trình duyệt không phát bit-perfect, và tai nghe Bluetooth như AirPods vẫn nén lại khi truyền. Muốn nghe đúng ' + (isHiRes(f) ? 'Hi-Res' : 'lossless') + ' cần tai nghe có dây và DAC.' : 'Đây là file nén nên không phải lossless, dù phát qua thiết bị nào.') + '</p>';
+  box.hidden = false;
+}
+function queueSheet() {
+  const rws = P.queue.map((id, i) => { const m = SONGS.get(id); if (!m) return ''; return '<div class="row' + (i === P.qi ? ' cur' : '') + '" style="' + (i < P.qi ? 'opacity:.45' : '') + '"><button class="main" data-act="jump" data-i="' + i + '"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><span class="meta"><span class="t">' + esc(m.title) + '</span><span class="a">' + esc(m.artist || '') + '</span></span></button>' + (i !== P.qi ? '<button class="more" data-act="qrm" data-i="' + i + '" aria-label="Bỏ khỏi danh sách chờ">' + IC.x + '</button>' : '') + '</div>'; }).join('');
+  sheet('<h3>Chờ phát</h3><p class="muted small">' + P.queue.length + ' bài, đang ở bài ' + (P.qi + 1) + '</p>' + rws, s => { const c = s.querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' }); });
+}
+
+/* ================= actions ================= */
+let picker = null, lyrPicker = null, LYR_ID = null;
+function pickFiles() {
+  if (!picker) { picker = document.createElement('input'); picker.type = 'file'; picker.multiple = true; picker.accept = 'audio/*,.mp3,.m4a,.aac,.wav,.flac,.lrc,.txt'; picker.hidden = true; document.body.appendChild(picker); picker.addEventListener('change', () => { importFiles(picker.files).finally(() => { picker.value = ''; }); }); }
+  picker.click();
+}
+function pickLyrics(id) {
+  LYR_ID = id;
+  if (!lyrPicker) { lyrPicker = document.createElement('input'); lyrPicker.type = 'file'; lyrPicker.hidden = true; document.body.appendChild(lyrPicker); lyrPicker.addEventListener('change', async () => { const f = lyrPicker.files[0]; lyrPicker.value = ''; const m = SONGS.get(LYR_ID); if (!f || !m) return; if (f.size > 300000) { toast('File lời quá lớn.'); return; } m.lrc = await f.text(); await DB.putMeta(m).catch(() => {}); LYRC = null; const L = parseLyrics(m.lrc); toast(L ? (L.synced ? 'Đã gắn lời có mốc thời gian.' : 'Đã gắn lời (không có mốc thời gian).') : 'File này không có lời đọc được.'); if (OPEN && cur() === m) buildNP(); }); }
+  lyrPicker.click();
+}
+function toast(t) { const o = $('.toast'); if (o) o.remove(); const e = document.createElement('div'); e.className = 'toast glass'; e.setAttribute('role', 'status'); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2800); }
+const subOf = () => SUB && SUB.type === 'list' ? LISTS.find(x => x.id === SUB.id) : null;
+const subName = () => SUB ? (SUB.type === 'list' ? (subOf() || {}).name : SUB.name) : 'Thư viện';
+const ACT = {
+  nav: el => { TAB = el.dataset.k; SUB = null; renderPage(); window.scrollTo(0, 0); },
+  add: () => pickFiles(), demos: () => makeDemos(), studio: () => studioSheet(),
+  seg: el => { LIBSEG = el.dataset.k; renderPage(); },
+  playrow: el => { const ctx = el.dataset.ctx; const ids = CTX[ctx]; playIds(ids, +el.dataset.i, { src: ctx === 'sub' ? subName() : ctx === 'search' ? 'Tìm kiếm' : ctx === 'home' ? 'Trang chủ' : ctx === 'lossless' ? 'Lossless' : 'Thư viện', shuffle: false }); },
+  playall: () => playIds(CTX.songs, 0, { src: 'Thư viện', shuffle: false }), shuffleall: () => playIds(CTX.songs, null, { src: 'Thư viện', shuffle: true }),
+  playsub: () => playIds(CTX.sub, 0, { src: subName(), shuffle: false }), shufflesub: () => playIds(CTX.sub, null, { src: subName(), shuffle: true }),
+  playmood: el => { const k = el.dataset.m; const ids = [...SONGS.values()].filter(m => m.mood === k).map(m => m.id); playIds(ids, null, { src: 'Mood ' + MOODS[k].name, shuffle: true }); },
+  openalbum: el => { const a = albums()[+el.dataset.i]; SUB = { type: 'album', name: a.name, artist: a.artist || '' }; renderPage(); window.scrollTo(0, 0); },
+  openlist: el => { SUB = { type: 'list', id: el.dataset.id }; renderPage(); window.scrollTo(0, 0); },
+  subback: () => { LIBSEG = SUB.type === 'album' ? 'albums' : 'lists'; SUB = null; renderPage(); },
+  moodf: el => { MOODF = el.dataset.m; renderPage(); },
+  toggle: () => toggle(), next: () => next(false), prev: () => prev(),
+  openplayer: () => openNP(), closeplayer: () => closeNP(),
+  shuffle: () => setShuffle(!P.shuffle),
+  repeat: () => { P.repeat = P.repeat === 'off' ? 'all' : P.repeat === 'all' ? 'one' : 'off'; saveP(); updateNP(); toast({ off: 'Tắt lặp', all: 'Lặp cả danh sách', one: 'Lặp một bài' }[P.repeat]); },
+  cyclepreset: () => { const k = Object.keys(PRESETS); TH.preset = k[(k.indexOf(TH.preset) + 1) % k.length]; saveTH(); buildNP(); toast(PRESETS[TH.preset]); },
+  lyrics: () => { LYR = !LYR; lyrIdx = -1; buildNP(); },
+  lyseek: el => { audio.currentTime = +el.dataset.t; lyrHold = 0; if (audio.paused) toggle(); },
+  addlyr: el => { closeSheet(); pickLyrics(el.dataset.id); },
+  signal: () => signalPop(),
+  th: el => { const k = el.dataset.k; let v = el.dataset.v; if (v === 'true') v = true; if (v === 'false') v = false; TH[k] = v; saveTH(); if (OPEN) buildNP(); studioSheet(true); },
+  sleep: () => sheet('<h3>Hẹn giờ tắt nhạc</h3>' + [[15, '15 phút'], [30, '30 phút'], [45, '45 phút'], [60, '1 tiếng'], ['end', 'Hết bài đang phát']].map(([v, l]) => '<button class="opt" data-act="setsleep" data-v="' + v + '">' + IC.moon + l + '</button>').join('') + (sleepAt || sleepEnd ? '<button class="opt danger" data-act="setsleep" data-v="0">' + IC.x + 'Hủy hẹn giờ</button>' : '')),
+  setsleep: el => { const v = el.dataset.v; closeSheet(); setSleep(v === 'end' ? 'end' : +v); if (v !== '0') toast(v === 'end' ? 'Nhạc sẽ tắt khi hết bài này.' : 'Nhạc sẽ tắt sau ' + v + ' phút.'); },
+  queue: () => queueSheet(),
+  jump: el => { P.qi = +el.dataset.i; closeSheet(); saveP(); loadSong(P.queue[P.qi], true, 0); },
+  qrm: el => { const i = +el.dataset.i; P.queue.splice(i, 1); if (i < P.qi) P.qi--; saveP(); queueSheet(); },
+  closesheet: () => closeSheet(),
+  songmenu: el => songMenu(el.dataset.id),
+  moodsheet: () => moodSheet(cur() && cur().id), 'm-mood': () => moodSheet(MENU_ID),
+  setmood: el => { const m = SONGS.get(MOOD_ID); closeSheet(); if (!m) return; m.mood = el.dataset.m; m.moodSrc = 'user'; DB.putMeta(m).catch(() => {}); if (cur() === m) { setMesh(); if (OPEN) buildNP(); } softPage(); toast('Đã đổi sang mood ' + MOODS[m.mood].name + '.'); },
+  moodauto: () => { const m = SONGS.get(MOOD_ID); closeSheet(); if (!m) return; m.moodSrc = 'auto'; m.mood = guessMood(m); DB.putMeta(m).catch(() => {}); if (!m.feat) queueAnalysis([m.id], true); if (cur() === m && OPEN) buildNP(); softPage(); },
+  'm-next': () => { const id = MENU_ID; closeSheet(); if (!P.queue.length) { playIds([id], 0, {}); return; } const at = P.queue.indexOf(id); if (at >= 0 && at !== P.qi) { P.queue.splice(at, 1); if (at < P.qi) P.qi--; } if (P.queue[P.qi] !== id) P.queue.splice(P.qi + 1, 0, id); saveP(); toast('Sẽ phát tiếp theo.'); },
+  'm-addlist': () => { const id = MENU_ID; sheet('<h3>Thêm vào playlist</h3>' + LISTS.map(l => '<button class="opt" data-act="addto" data-l="' + l.id + '">' + IC.listadd + esc(l.name) + '</button>').join('') + '<button class="opt" data-act="addnew">' + IC.plus + 'Playlist mới</button>'); MENU_ID = id; },
+  addto: el => { const l = LISTS.find(x => x.id === el.dataset.l); closeSheet(); if (!l) return; if (l.songs.includes(MENU_ID)) { toast('Bài này đã có trong ' + l.name + '.'); return; } l.songs.push(MENU_ID); saveLists(); toast('Đã thêm vào ' + l.name + '.'); softPage(); },
+  addnew: () => { const id = MENU_ID; askText('Tên playlist mới', '', 'Tạo', name => { LISTS.push({ id: uid(), name, songs: [id] }); saveLists(); toast('Đã tạo ' + name + '.'); softPage(); }); },
+  'm-rmlist': () => { const l = subOf(); closeSheet(); if (!l) return; l.songs = l.songs.filter(x => x !== MENU_ID); saveLists(); renderPage(); },
+  'm-edit': () => { const m = SONGS.get(MENU_ID); askText('Tên bài', m.title, 'Tiếp', t => askText('Ca sĩ', m.artist, 'Lưu', a => { m.title = t; m.artist = a; DB.putMeta(m).catch(() => {}); updateMS(); renderPage(); renderMini(); if (OPEN && cur() === m) buildNP(); toast('Đã lưu.'); })); },
+  'm-del': () => { const m = SONGS.get(MENU_ID); confirmSheet('Xóa “' + m.title + '” khỏi app? File gốc trong app Tệp vẫn còn.', 'Xóa', async () => {
+    const id = m.id, playing = P.queue[P.qi] === id;
+    await DB.del(id).catch(() => {}); SONGS.delete(id); if (thumbUrl.has(id)) { URL.revokeObjectURL(thumbUrl.get(id)); thumbUrl.delete(id); }
+    LISTS.forEach(l => { l.songs = l.songs.filter(x => x !== id); }); saveLists();
+    const at = P.queue.indexOf(id); P.base = P.base.filter(x => x !== id); if (at >= 0) { P.queue.splice(at, 1); if (at < P.qi) P.qi--; }
+    if (playing) { audio.pause(); if (P.queue.length) { P.qi = Math.min(P.qi, P.queue.length - 1); loadSong(P.queue[P.qi], false, 0); } else { P.qi = 0; audio.removeAttribute('src'); curId = null; if (OPEN) closeNP(); } }
+    saveP(); renderPage(); renderMini(); setMesh(); toast('Đã xóa.');
+  }); },
+  newlist: () => askText('Tên playlist', '', 'Tạo', name => { const l = { id: uid(), name, songs: [] }; LISTS.push(l); saveLists(); SUB = { type: 'list', id: l.id }; renderPage(); }),
+  listmenu: () => sheet('<h3>' + esc(subOf().name) + '</h3><button class="opt" data-act="l-rename">' + IC.edit + 'Đổi tên</button><button class="opt danger" data-act="l-del">' + IC.trash + 'Xóa playlist</button>'),
+  'l-rename': () => { const l = subOf(); askText('Đổi tên playlist', l.name, 'Lưu', n => { l.name = n; saveLists(); renderPage(); }); },
+  'l-del': () => { const l = subOf(); confirmSheet('Xóa playlist “' + l.name + '”? Các bài hát vẫn còn trong máy.', 'Xóa', () => { LISTS = LISTS.filter(x => x !== l); saveLists(); SUB = null; LIBSEG = 'lists'; renderPage(); }); },
+  mvup: el => { const l = subOf(), i = +el.dataset.i; if (i > 0) { [l.songs[i - 1], l.songs[i]] = [l.songs[i], l.songs[i - 1]]; saveLists(); renderPage(); } },
+  mvdn: el => { const l = subOf(), i = +el.dataset.i; if (i < l.songs.length - 1) { [l.songs[i + 1], l.songs[i]] = [l.songs[i], l.songs[i + 1]]; saveLists(); renderPage(); } }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) { const sg = $('#sig'); if (sg && !sg.hidden && !e.target.closest('#sig')) sg.hidden = true; return; } const f = ACT[el.dataset.act]; if (f) f(el, e); });
+document.addEventListener('pointerdown', unlock, { passive: true });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); toggle(); } if (e.key === 'Escape') { if ($('#scrim')) closeSheet(); else if (OPEN) closeNP(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveP(); });
+window.addEventListener('pagehide', saveP);
+window.addEventListener('resize', () => { if (!OPEN) return; const np = $('#np'); np.style.transform = 'translate3d(0,0,0)'; });
+
+/* ================= boot ================= */
+function shell() {
+  $('#app').innerHTML = '<div class="mesh" aria-hidden="true"><i></i><i></i><i></i></div><main id="page" class="page"></main><div id="mini" class="mini-wrap"></div>' +
+    '<nav class="nav glass" aria-label="Điều hướng"><button data-act="nav" data-k="home">' + IC.home + '<span>Trang chủ</span></button><button data-act="nav" data-k="lib">' + IC.lib + '<span>Thư viện</span></button><button data-act="nav" data-k="search">' + IC.search + '<span>Tìm kiếm</span></button></nav>' +
+    '<section id="np" class="np" hidden aria-hidden="true" aria-label="Đang phát"></section>';
+}
+Scene.setBeat(() => { const m = cur(); return { bpm: (m && m.feat && m.feat.bpm) || 120, t: audio.currentTime || 0, on: !audio.paused }; });
+(async () => {
+  applyTheme(); shell();
+  try { (await DB.all()).forEach(m => { if (!m.mood) { m.mood = guessMood(m); m.moodSrc = 'auto'; } SONGS.set(m.id, m); }); }
+  catch (e) { toast('Trình duyệt này không cho lưu nhạc trong máy.'); }
+  for (const m of SONGS.values()) if (!m.fmt) { DB.getFile(m.id).then(async b => { if (!b) return; m.fmt = await readFormat(new File([b], m.name || 'x', { type: b.type })); DB.putMeta(m).catch(() => {}); }).catch(() => {}); }
+  P.queue = (P.queue || []).filter(id => SONGS.has(id)); P.base = (P.base || []).filter(id => SONGS.has(id)); if (P.qi >= P.queue.length) P.qi = 0;
+  setMesh(); renderPage(); renderMini();
+  if (cur()) await loadSong(P.queue[P.qi], false, P.pos || 0);
+  queueAnalysis([...SONGS.values()].filter(m => !m.feat).map(m => m.id), false);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+}
+
+</script>
+</body>
+</html>
