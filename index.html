@@ -319,6 +319,33 @@ body.np-full .bgimg{visibility:hidden}
 .gbtn.wide{width:100%;margin-top:12px}
 .plays{font:500 12px var(--mono);color:var(--faint);padding-right:12px;white-space:nowrap;align-self:center}
 
+.h2s{font:700 20px var(--disp);letter-spacing:-.01em;margin:26px 2px 10px}
+.cart.smart{display:flex;align-items:flex-end;padding:12px}
+.cart.smart b{font:700 17px/1.15 var(--disp);color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.35);text-align:left}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px}
+.stat3>div{padding:14px 12px;border-radius:16px;background:var(--glass-bg);border:1px solid var(--glass-bd);display:flex;flex-direction:column;gap:4px}
+.stat3 b{font:700 17px/1.2 var(--disp)}.stat3 span{font-size:12px;color:var(--muted)}
+.week{display:flex;gap:8px;padding:14px 14px 10px;border-radius:18px;height:150px}
+.wcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.wv2{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.wv2 i{display:block;width:70%;max-width:26px;border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.28)}
+.wcol.today .wv2 i{background:var(--acc)}
+.wcol em{font-style:normal;font-size:11.5px;color:var(--muted)}.wcol.today em{color:var(--ink);font-weight:600}
+.bars{padding:10px 14px;border-radius:18px;display:flex;flex-direction:column;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(0,1.1fr) 1.4fr auto;align-items:center;gap:10px;font-size:13.5px}
+.bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bb{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.bb i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.bv{font:500 12px var(--mono);color:var(--muted);text-align:right;min-width:58px}
+.dayh{font-size:12.5px;font-weight:700;color:var(--muted);padding:12px 14px 4px}
+.edcov{display:flex;gap:14px;align-items:center;margin:8px 0 14px}.edcov>div{display:flex;flex-direction:column;gap:8px}
+.art.big{width:96px;height:96px;border-radius:16px;flex:none;display:grid;place-items:center;font-size:30px}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.fl .tin{margin:0}
+.bkopt{display:flex;flex-direction:column;gap:6px;padding:14px;margin-top:10px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--glass-bd)}
+.bkopt b{font-size:15px}.bkopt span{font-size:13px;color:var(--muted);line-height:1.45}.bkopt .gbtn{align-self:flex-start;margin-top:4px}
+.sheet .row .mv{width:36px;height:44px;display:grid;place-items:center;color:var(--muted);flex:none}.sheet .row .mv svg{width:17px;height:17px}
+.hscroll{scroll-padding:0 18px}
+
 </style>
 </head>
 <body>
@@ -898,6 +925,7 @@ const DB = (() => {
     all: () => tx('meta', 'readonly', s => s.getAll()), putMeta: m => tx('meta', 'readwrite', s => s.put(m)),
     putFile: (id, b) => tx('files', 'readwrite', s => s.put(b, id)), getFile: id => tx('files', 'readonly', s => s.get(id)),
     putCover: (id, b) => tx('covers', 'readwrite', s => s.put(b, id)), getCover: id => tx('covers', 'readonly', s => s.get(id)),
+    delCover: id => tx('covers', 'readwrite', s => s.delete(id)),
     del: id => Promise.all(['meta', 'files', 'covers'].map(st => tx(st, 'readwrite', s => s.delete(id))))
   };
 })();
@@ -905,6 +933,14 @@ const DB = (() => {
 const SONGS = new Map();
 let LISTS = lsGet('nhac-lists', []);
 const saveLists = () => lsSet('nhac-lists', LISTS);
+let HIST = lsGet('nhac-hist', []), STATS = lsGet('nhac-stats', { days: {} });
+const p2 = n => String(n).padStart(2, '0');
+const dkey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+let statDirty = false, lastT = null;
+function addListen(d) { const m = cur(); if (!m) return; m.secs = (m.secs || 0) + d; const k = dkey(); STATS.days[k] = (STATS.days[k] || 0) + d; statDirty = true; }
+function saveStats() { if (!statDirty) return; statDirty = false; lsSet('nhac-stats', STATS); const m = cur(); if (m) DB.putMeta(m).catch(() => {}); }
+function logPlay(id) { if (HIST[0] && HIST[0].id === id && Date.now() - HIST[0].t < 60000) return; HIST.unshift({ id, t: Date.now() }); if (HIST.length > 400) HIST.length = 400; lsSet('nhac-hist', HIST); }
+const fmtDur = sec => { if (sec > 0 && sec < 60) return Math.round(sec) + ' giây'; const mi = Math.round(sec / 60); if (mi < 60) return mi + ' phút'; const h = Math.floor(mi / 60), r = mi % 60; return h + ' giờ' + (r ? ' ' + r + ' phút' : ''); };
 const P = Object.assign({ queue: [], base: [], qi: 0, shuffle: false, repeat: 'off', pos: 0, src: 'Thư viện' }, lsGet('nhac-player', {}));
 const HOME_SECS = { recent: 'Nghe gần đây / Mới thêm', top: 'Hay nghe nhất', rand: 'Gợi ý hôm nay', mood: 'Nghe theo mood', lists: 'Playlist của bạn', lossless: 'Lossless trong máy' };
 const ACCENTS = [['white', 'Trắng', '#ffffff'], ['cover', 'Theo bài', ''], ['rose', 'Hồng', '#ff5c8a'], ['orange', 'Cam', '#ff8a3d'], ['yellow', 'Vàng', '#ffd23f'], ['mint', 'Xanh lá', '#3ddc97'], ['sky', 'Xanh biển', '#4cc9f0'], ['violet', 'Tím', '#a594ff']];
@@ -1034,7 +1070,7 @@ async function loadSong(id, play, pos) {
   curUrl = URL.createObjectURL(blob); curId = id; P.pos = pos || 0;
   audio.src = curUrl;
   if (pos) { const set = () => { try { audio.currentTime = pos; } catch (e) {} audio.removeEventListener('loadedmetadata', set); }; audio.addEventListener('loadedmetadata', set); }
-  if (play) { m.plays = (m.plays || 0) + 1; m.last = Date.now(); DB.putMeta(m).catch(() => {}); try { await audio.play(); } catch (e) { toast('Bấm nút phát để nghe.'); } }
+  if (play) { m.plays = (m.plays || 0) + 1; m.last = Date.now(); logPlay(m.id); DB.putMeta(m).catch(() => {}); try { await audio.play(); } catch (e) { toast('Bấm nút phát để nghe.'); } }
   if (!m.feat) queueAnalysis([id], true);
   updateMS(); onSongChange();
 }
@@ -1080,9 +1116,12 @@ if ('mediaSession' in navigator) {
 let lastSave = 0;
 audio.addEventListener('timeupdate', () => {
   const now = Date.now();
+  if (!audio.paused && curId) { const t = audio.currentTime; if (lastT && lastT.id === curId) { const d = t - lastT.t; if (d > 0 && d < 2.5) addListen(d); } lastT = { id: curId, t }; }
   if (now - lastSave > 5000) { lastSave = now; saveP(); msState(); }
+  if (now - (saveStats.at || 0) > 15000) { saveStats.at = now; saveStats(); }
   if (!clockRaf) paintTime();
 });
+audio.addEventListener('seeking', () => { lastT = null; }); audio.addEventListener('pause', () => { lastT = null; saveStats(); });
 audio.addEventListener('seeked', msState); audio.addEventListener('durationchange', msState);
 audio.addEventListener('ended', () => { if (TS) { tsEnded(); return; } next(true); });
 audio.addEventListener('play', onPlayState); audio.addEventListener('pause', () => { saveP(); onPlayState(); });
@@ -1160,8 +1199,62 @@ async function setBgFile(f) {
   const o = document.createElement('canvas'); o.width = Math.min(W, 600); o.height = Math.round(o.width * H / W); const oc = o.getContext('2d'); oc.imageSmoothingQuality = 'high'; oc.drawImage(m, 0, 0, o.width, o.height); const soft = await cvBlob(o, .8);
   await DB.putCover('__bg', sharp); await DB.putCover('__bgb', soft); bgKey = ''; TH.bg = true; lsSet('nhac-theme', TH); await applyBg(); applyTheme(); toast('Đã đặt ảnh nền.'); if ($('#scrim .studio')) studioSheet(true);
 }
-let bgPicker = null;
-function pickBg() { if (!bgPicker) { bgPicker = document.createElement('input'); bgPicker.type = 'file'; bgPicker.accept = 'image/*'; bgPicker.hidden = true; document.body.appendChild(bgPicker); bgPicker.addEventListener('change', () => { const f = bgPicker.files[0]; bgPicker.value = ''; if (f) setBgFile(f); }); } bgPicker.click(); }
+function pickFile(accept, cb) { const i = document.createElement('input'); i.type = 'file'; if (accept) i.accept = accept; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', () => { const f = i.files[0]; i.remove(); if (f) cb(f); }); i.click(); }
+const pickImage = cb => pickFile('image/*', cb), pickAny = cb => pickFile('', cb);
+function pickBg() { pickImage(f => setBgFile(f)); }
+
+/* ---------- backup ---------- */
+let BK = null;
+async function makeBackup(withMusic) {
+  toast(withMusic ? 'Đang gom nhạc và dữ liệu…' : 'Đang gom dữ liệu…');
+  const parts = [], blobs = []; const add = (key, b) => { if (b && b.size) { parts.push({ key, size: b.size, type: b.type || '' }); blobs.push(b); } };
+  const songs = [];
+  for (const m of SONGS.values()) {
+    const o = Object.assign({}, m); delete o.thumb; songs.push(o); add('thumb:' + m.id, m.thumb);
+    add('cover:' + m.id, await DB.getCover(m.id).catch(() => null));
+    if (withMusic) add('file:' + m.id, await DB.getFile(m.id).catch(() => null));
+  }
+  if (TH.bg) { add('bg:__bg', await DB.getCover('__bg').catch(() => null)); add('bg:__bgb', await DB.getCover('__bgb').catch(() => null)); }
+  const head = new TextEncoder().encode(JSON.stringify({ app: 'nhac-cua-toan', v: 1, at: Date.now(), withMusic, songs, lists: LISTS, theme: TH, stats: STATS, hist: HIST, parts }));
+  const blob = new Blob(['NHACBK1\n', String(head.length).padStart(12, '0'), '\n', head, ...blobs], { type: 'application/octet-stream' });
+  const name = 'Nhac-cua-Toan-sao-luu-' + dkey() + (withMusic ? '-kem-nhac' : '') + '.nhac';
+  BK = new File([blob], name, { type: 'application/octet-stream' });
+  sheet('<h3>File sao lưu đã sẵn sàng</h3><p class="muted small">' + esc(name) + ', ' + mb(BK.size) + '. Bấm Lưu file rồi chọn <b>Lưu vào Tệp</b>, nên lưu vào iCloud Drive để không mất khi đổi máy.</p><div class="sacts"><button class="gbtn" data-act="closesheet">Để sau</button><button class="pbtn" data-act="bksave">Lưu file</button></div>');
+}
+async function saveBackup() {
+  if (!BK) return; const f = BK;
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); closeSheet(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(f); const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); closeSheet();
+}
+async function restoreBackup(f) {
+  let H, off;
+  try { const top = await f.slice(0, 21).text(); if (!top.startsWith('NHACBK1\n')) throw 0; const n = parseInt(top.slice(8, 20), 10); H = JSON.parse(await f.slice(21, 21 + n).text()); off = 21 + n; if (H.app !== 'nhac-cua-toan') throw 0; }
+  catch (e) { toast('Đây không phải file sao lưu của app.'); return; }
+  toast('Đang khôi phục…');
+  const P2 = {}; for (const pt of H.parts || []) { P2[pt.key] = f.slice(off, off + pt.size, pt.type); off += pt.size; }
+  const keyOf = m => fold(m.title) + '|' + fold(m.artist || ''); const byKey = new Map(); SONGS.forEach(m => byKey.set(keyOf(m), m));
+  const idMap = {}; let added = 0, merged = 0, missing = 0; const fresh = [];
+  for (const s of H.songs || []) {
+    let local = SONGS.get(s.id); if (!local) { const k = byKey.get(keyOf(s)); if (k && (!s.dur || !k.dur || Math.abs(k.dur - s.dur) < 3)) local = k; }
+    if (local) {
+      ['title', 'artist', 'album', 'lrc', 'mood', 'moodSrc'].forEach(k => { if (s[k] !== undefined && s[k] !== '') local[k] = s[k]; });
+      local.plays = Math.max(local.plays || 0, s.plays || 0); local.last = Math.max(local.last || 0, s.last || 0); local.secs = Math.max(local.secs || 0, s.secs || 0);
+      if (!local.thumb && P2['thumb:' + s.id]) { local.thumb = P2['thumb:' + s.id]; local.pal = s.pal; local.cl = s.cl; local.cs = s.cs; if (P2['cover:' + s.id]) await DB.putCover(local.id, P2['cover:' + s.id]).catch(() => {}); }
+      await DB.putMeta(local).catch(() => {}); idMap[s.id] = local.id; merged++;
+    } else if (P2['file:' + s.id]) {
+      const m = Object.assign({}, s); m.thumb = P2['thumb:' + s.id] || null;
+      try { await DB.putFile(m.id, P2['file:' + s.id]); if (P2['cover:' + s.id]) await DB.putCover(m.id, P2['cover:' + s.id]); await DB.putMeta(m); SONGS.set(m.id, m); idMap[s.id] = m.id; added++; if (!m.feat) fresh.push(m.id); }
+      catch (e) { missing++; }
+    } else missing++;
+  }
+  for (const l of H.lists || []) { const ids = l.songs.map(id => idMap[id]).filter(Boolean); const ex = LISTS.find(x => x.id === l.id); if (ex) ex.songs = [...new Set(ex.songs.concat(ids))]; else LISTS.push({ id: l.id, name: l.name, songs: ids }); }
+  saveLists();
+  if (H.theme) { Object.assign(TH, H.theme); if (P2['bg:__bg']) { await DB.putCover('__bg', P2['bg:__bg']).catch(() => {}); if (P2['bg:__bgb']) await DB.putCover('__bgb', P2['bg:__bgb']).catch(() => {}); } else TH.bg = false; bgKey = ''; saveTH(); }
+  if (H.stats && H.stats.days) { for (const [k, v] of Object.entries(H.stats.days)) STATS.days[k] = Math.max(STATS.days[k] || 0, v); lsSet('nhac-stats', STATS); }
+  if (H.hist) { const seen = new Set(HIST.map(x => x.id + '@' + x.t)); H.hist.forEach(x => { const id = idMap[x.id]; if (id && !seen.has(id + '@' + x.t)) HIST.push({ id, t: x.t }); }); HIST.sort((a, b) => b.t - a.t); HIST.length = Math.min(HIST.length, 400); lsSet('nhac-hist', HIST); }
+  closeSheet(); renderPage(); renderMini(); if (fresh.length) queueAnalysis(fresh, false);
+  toast('Đã khôi phục: thêm ' + added + ' bài, cập nhật ' + merged + ' bài' + (missing ? '. ' + missing + ' bài không có file nhạc trong bản sao lưu và chưa có trong máy' : '') + '.');
+}
 function setMesh() { const p = palOf(cur()); const r = document.documentElement.style; r.setProperty('--c1', p[0]); r.setProperty('--c2', p[1]); r.setProperty('--c3', p[2]); if (TH.acc === 'cover') applyAcc(); }
 function greet() { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng, Toàn' : h < 14 ? 'Chào buổi trưa, Toàn' : h < 18 ? 'Chào buổi chiều, Toàn' : 'Chào buổi tối, Toàn'; }
 function badgeHtml(m) { const b = gridBadge(m.fmt); return b ? '<span class="qb">' + b + '</span>' : ''; }
@@ -1194,6 +1287,15 @@ function vHome() {
   TH.home.forEach(k => { if (S[k] && !TH.homeOff.includes(k)) h += S[k](); });
   return h;
 }
+const DAY = 864e5;
+const SMART = {
+  top: { name: 'Hay nghe nhất', desc: '25 bài bạn mở nhiều lần nhất', bg: 'linear-gradient(135deg,#ff5c8a,#7a1fa2)', get: a => a.filter(m => m.plays > 0).sort((x, y) => y.plays - x.plays).slice(0, 25) },
+  week: { name: 'Nghe nhiều tuần này', desc: 'Bài bạn nghe nhiều nhất trong 7 ngày qua', bg: 'linear-gradient(135deg,#ff8a3d,#c2185b)', get: a => { const c = {}; HIST.filter(h => Date.now() - h.t < 7 * DAY).forEach(h => { c[h.id] = (c[h.id] || 0) + 1; }); return a.filter(m => c[m.id]).sort((x, y) => c[y.id] - c[x.id]).slice(0, 25); } },
+  fresh: { name: 'Mới thêm', desc: 'Bài thêm vào trong 30 ngày qua', bg: 'linear-gradient(135deg,#3ddc97,#0b6e6e)', get: a => a.filter(m => Date.now() - m.added < 30 * DAY && !m.demo).sort((x, y) => y.added - x.added) },
+  never: { name: 'Chưa nghe lần nào', desc: 'Bài đã thêm nhưng bạn chưa mở', bg: 'linear-gradient(135deg,#4cc9f0,#3a0ca3)', get: a => a.filter(m => !m.plays) },
+  old: { name: 'Lâu rồi chưa nghe', desc: 'Đã từng nghe, nhưng hơn 30 ngày nay chưa mở lại', bg: 'linear-gradient(135deg,#a594ff,#2b2d42)', get: a => a.filter(m => m.last && Date.now() - m.last > 30 * DAY).sort((x, y) => x.last - y.last) },
+  lossless: { name: 'Lossless', desc: 'File FLAC, ALAC, WAV trong máy', bg: 'linear-gradient(135deg,#ffd23f,#8a5a00)', get: a => a.filter(m => m.fmt && m.fmt.lossless) }
+};
 function albums() { const map = new Map(); for (const m of SONGS.values()) { const k = (m.album || 'Không rõ album') + '\u0001' + (m.album ? (m.artist || '') : ''); if (!map.has(k)) map.set(k, { name: m.album || 'Không rõ album', artist: m.album ? m.artist : '', songs: [] }); map.get(k).songs.push(m); } return [...map.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name))); }
 function vLibrary() {
   if (SUB && SUB.type === 'album') {
@@ -1202,6 +1304,11 @@ function vLibrary() {
     return '<button class="backl" data-act="subback">' + IC.back + 'Album</button><div class="alhead"><span class="cart big" style="' + artStyle(m0) + '">' + artTxt(m0) + '</span><div><h1>' + esc(al.name) + '</h1><p class="muted">' + esc(al.artist || '') + (al.artist ? ', ' : '') + list.length + ' bài</p></div></div>' +
       '<div class="acts"><button class="pbtn" data-act="playsub">' + IC.play + 'Phát</button><button class="gbtn" data-act="shufflesub">' + IC.shuffle + 'Ngẫu nhiên</button></div><div class="list glass">' + rows(list, 'sub') + '</div>';
   }
+  if (SUB && SUB.type === 'smart') {
+    const sm = SMART[SUB.k]; if (!sm) { SUB = null; return vLibrary(); } const list = sm.get([...SONGS.values()]); CTX.sub = list.map(m => m.id);
+    return '<button class="backl" data-act="subback">' + IC.back + 'Playlist</button>' + pageHead(esc(sm.name), list.length + ' bài. ' + sm.desc + '.', '') +
+      (list.length ? '<div class="acts"><button class="pbtn" data-act="playsub">' + IC.play + 'Phát</button><button class="gbtn" data-act="shufflesub">' + IC.shuffle + 'Ngẫu nhiên</button></div><div class="list glass">' + rows(list, 'sub') + '</div>' : '<p class="muted pad">Chưa có bài nào ở đây. Danh sách này tự cập nhật khi bạn nghe nhạc.</p>');
+  }
   if (SUB && SUB.type === 'list') {
     const l = LISTS.find(x => x.id === SUB.id); if (!l) { SUB = null; return vLibrary(); }
     l.songs = l.songs.filter(id => SONGS.has(id)); CTX.sub = l.songs.slice(); const list = l.songs.map(id => SONGS.get(id));
@@ -1209,16 +1316,41 @@ function vLibrary() {
       (list.length ? '<div class="acts"><button class="pbtn" data-act="playsub">' + IC.play + 'Phát</button><button class="gbtn" data-act="shufflesub">' + IC.shuffle + 'Ngẫu nhiên</button></div><div class="list glass inlist">' + rows(list, 'sub', (m, i) => '<button class="mv" data-act="mvup" data-i="' + i + '" aria-label="Lên">' + IC.up + '</button><button class="mv" data-act="mvdn" data-i="' + i + '" aria-label="Xuống">' + IC.dn + '</button>') + '</div>' : '<p class="muted pad">Playlist trống. Bấm nút ba chấm ở một bài rồi chọn Thêm vào playlist.</p>');
   }
   let h = pageHead('Thư viện', SONGS.size + ' bài, ' + albums().length + ' album, ' + LISTS.length + ' playlist', btnAdd);
-  h += '<div class="seg glass">' + [['songs', 'Bài hát'], ['albums', 'Album'], ['lists', 'Playlist']].map(([k, l]) => '<button class="' + (LIBSEG === k ? 'on' : '') + '" data-act="seg" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
+  h += '<div class="seg glass">' + [['songs', 'Bài hát'], ['albums', 'Album'], ['lists', 'Playlist'], ['hist', 'Lịch sử']].map(([k, l]) => '<button class="' + (LIBSEG === k ? 'on' : '') + '" data-act="seg" data-k="' + k + '">' + l + '</button>').join('') + '</div>';
   if (LIBSEG === 'songs') {
     const list = sorted(); CTX.songs = list.map(m => m.id);
     h += '<div class="acts"><button class="pbtn" data-act="playall">' + IC.play + 'Phát tất cả</button><button class="gbtn" data-act="shuffleall">' + IC.shuffle + 'Ngẫu nhiên</button><select id="sort" class="gsel" aria-label="Sắp xếp"><option value="added"' + (SORT === 'added' ? ' selected' : '') + '>Mới thêm</option><option value="title"' + (SORT === 'title' ? ' selected' : '') + '>Tên bài</option><option value="artist"' + (SORT === 'artist' ? ' selected' : '') + '>Ca sĩ</option></select></div><div class="list glass">' + rows(list, 'songs') + '</div><p class="muted small pad" id="usage"></p>';
   } else if (LIBSEG === 'albums') {
     const al = albums(); h += al.length ? '<div class="grid">' + al.map((a, i) => { const m0 = a.songs.find(m => m.thumb) || a.songs[0]; return '<button class="card" data-act="openalbum" data-i="' + i + '"><span class="cart" style="' + artStyle(m0) + '">' + artTxt(m0) + '</span><span class="ct">' + esc(a.name) + '</span><span class="ca">' + esc(a.artist || '') + (a.artist ? ', ' : '') + a.songs.length + ' bài</span></button>'; }).join('') + '</div>' : '<p class="muted pad">Chưa có album nào.</p>';
+  } else if (LIBSEG === 'hist') {
+    h += vHistory();
   } else {
+    const allS = [...SONGS.values()];
+    h += '<section class="sec"><h2>Tự động</h2><div class="hscroll">' + Object.keys(SMART).map(k => { const n = SMART[k].get(allS).length; return '<div class="hs-card"><button class="card" data-act="opensmart" data-k="' + k + '"><span class="cart smart" style="background:' + SMART[k].bg + '"><b>' + SMART[k].name + '</b></span><span class="ca">' + n + ' bài</span></button></div>'; }).join('') + '</div></section><h2 class="h2s">Của bạn</h2>';
     h += '<div class="acts"><button class="gbtn" data-act="newlist">' + IC.plus + 'Tạo playlist</button></div>' + (LISTS.length ? '<div class="list glass">' + LISTS.map(l => { const m0 = SONGS.get(l.songs.find(id => SONGS.has(id))); return '<div class="row"><button class="main" data-act="openlist" data-id="' + l.id + '"><span class="art" style="' + (m0 ? artStyle(m0) : 'background:' + hashColor(l.name)) + '">' + (m0 ? artTxt(m0) : esc(l.name.charAt(0).toUpperCase())) + '</span><span class="meta"><span class="t">' + esc(l.name) + '</span><span class="a">' + l.songs.filter(id => SONGS.has(id)).length + ' bài</span></span></button></div>'; }).join('') + '</div>' : '<p class="muted pad">Chưa có playlist nào.</p>');
   }
   return h;
+}
+function vHistory() {
+  const days = STATS.days || {}; const today = dkey(); const now = new Date();
+  const last7 = []; for (let i = 6; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); last7.push([d, days[dkey(d)] || 0]); }
+  const wk = last7.reduce((s, x) => s + x[1], 0), tot = Object.values(days).reduce((s, x) => s + x, 0), mx = Math.max(60, ...last7.map(x => x[1]));
+  const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  let h = '<div class="stat3"><div><b>' + fmtDur(days[today] || 0) + '</b><span>Hôm nay</span></div><div><b>' + fmtDur(wk) + '</b><span>7 ngày qua</span></div><div><b>' + fmtDur(tot) + '</b><span>Tổng cộng</span></div></div>';
+  h += '<div class="week glass" role="img" aria-label="Thời gian nghe 7 ngày qua">' + last7.map(([d, v], i) => '<div class="wcol' + (i === 6 ? ' today' : '') + '"><span class="wv2" title="' + fmtDur(v) + '"><i style="height:' + Math.max(v ? 4 : 0, Math.round(v / mx * 100)) + '%"></i></span><em>' + (i === 6 ? 'Nay' : WD[d.getDay()]) + '</em></div>').join('') + '</div>';
+  const all = [...SONGS.values()].filter(m => m.secs > 30);
+  if (all.length) {
+    const by = (f) => { const c = {}; all.forEach(m => { const k = f(m); c[k] = (c[k] || 0) + m.secs; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 5); };
+    const bars = (arr, lab) => { const t = arr[0][1]; return arr.map(([k, v]) => '<div class="brow"><span class="bl">' + esc(lab(k)) + '</span><span class="bb"><i style="width:' + Math.max(3, v / t * 100) + '%"></i></span><span class="bv">' + fmtDur(v) + '</span></div>').join(''); };
+    h += '<section class="sec"><h2>Ca sĩ bạn nghe nhiều</h2><div class="bars glass">' + bars(by(m => m.artist || 'Không rõ ca sĩ'), k => k) + '</div></section>';
+    h += '<section class="sec"><h2>Mood bạn hay nghe</h2><div class="bars glass">' + bars(by(m => m.mood || 'chill'), k => (MOODS[k] || MOODS.chill).name) + '</div></section>';
+  }
+  const hist = HIST.filter(x => SONGS.has(x.id)).slice(0, 120); CTX.hist = hist.map(x => x.id);
+  if (!hist.length) return h + '<p class="muted pad">Chưa có lịch sử nghe. Bài bạn mở sẽ hiện ở đây.</p>';
+  const yd = dkey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)); let lastK = '';
+  h += '<section class="sec"><h2>Đã nghe gần đây</h2><div class="list glass">';
+  hist.forEach((x, i) => { const d = new Date(x.t); const k = dkey(d); if (k !== lastK) { lastK = k; h += '<p class="dayh">' + (k === today ? 'Hôm nay' : k === yd ? 'Hôm qua' : WD[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1)) + '</p>'; } h += row(SONGS.get(x.id), 'hist', i, '<span class="plays">' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</span>'); });
+  return h + '</div></section><button class="gbtn wide" data-act="histclear">' + IC.trash + 'Xóa lịch sử và thống kê</button>';
 }
 function searchResults() { const q = fold(Q).trim(); let a = sorted(); if (MOODF) a = a.filter(m => m.mood === MOODF); if (q) a = a.filter(m => fold(m.title + ' ' + m.artist + ' ' + m.album).includes(q)); return a; }
 function vSearch() {
@@ -1391,7 +1523,26 @@ function songMenu(id) {
     '<button class="opt" data-act="m-next">' + IC.nextup + 'Phát tiếp theo</button><button class="opt" data-act="m-addlist">' + IC.listadd + 'Thêm vào playlist</button>' +
     (SUB && SUB.type === 'list' && TAB === 'lib' && !OPEN ? '<button class="opt" data-act="m-rmlist">' + IC.x + 'Bỏ khỏi playlist này</button>' : '') +
     '<button class="opt" data-act="m-mood">' + IC.spark + 'Đổi mood (đang là ' + (MOODS[m.mood] || MOODS.chill).name + ')</button><button class="opt" data-act="addlyr" data-id="' + m.id + '">' + IC.file + (m.lrc ? 'Thay file lời bài hát' : 'Thêm file lời bài hát') + '</button>' + (m.lrc ? '<button class="opt" data-act="tapsync" data-id="' + m.id + '">' + IC.mic + 'Gắn lời theo nhạc</button>' : '') +
-    '<button class="opt" data-act="m-edit">' + IC.edit + 'Sửa tên bài, ca sĩ</button><button class="opt danger" data-act="m-del">' + IC.trash + 'Xóa khỏi máy</button>');
+    '<button class="opt" data-act="m-edit">' + IC.edit + 'Sửa thông tin và ảnh bìa</button><button class="opt danger" data-act="m-del">' + IC.trash + 'Xóa khỏi máy</button>');
+}
+let EDC = null;
+function editSheet(id) {
+  const m = SONGS.get(id); if (!m) return; EDC = null;
+  sheet('<h3>Sửa thông tin</h3><div class="edcov"><span class="art big" id="edart" style="' + artStyle(m) + '">' + artTxt(m) + '</span><div><button class="gbtn" data-act="edcov">' + IC.plus + 'Đổi ảnh bìa</button><button class="gbtn" data-act="edcovdel" id="edcovdel"' + (m.thumb ? '' : ' hidden') + '>Bỏ ảnh bìa</button></div></div>' +
+    '<label class="fl">Tên bài<input type="text" class="tin" id="ed-t" maxlength="120" autocomplete="off"></label><label class="fl">Ca sĩ<input type="text" class="tin" id="ed-a" maxlength="120" autocomplete="off"></label><label class="fl">Album<input type="text" class="tin" id="ed-al" maxlength="120" autocomplete="off"></label>' +
+    '<div class="sacts"><button class="gbtn" data-act="closesheet">Hủy</button><button class="pbtn" id="edok">Lưu</button></div>', sh => {
+      $('#ed-t', sh).value = m.title || ''; $('#ed-a', sh).value = m.artist || ''; $('#ed-al', sh).value = m.album || '';
+      $('#edok', sh).addEventListener('click', async () => {
+        const t = $('#ed-t', sh).value.trim(); if (!t) { $('#ed-t', sh).focus(); return; }
+        m.title = t; m.artist = $('#ed-a', sh).value.trim(); m.album = $('#ed-al', sh).value.trim();
+        if (EDC) {
+          if (thumbUrl.has(m.id)) { URL.revokeObjectURL(thumbUrl.get(m.id)); thumbUrl.delete(m.id); } if (full.id === m.id) { if (full.url) URL.revokeObjectURL(full.url); full = { id: null, url: null }; }
+          if (EDC === 'del') { m.thumb = null; delete m.pal; delete m.cl; delete m.cs; await DB.delCover(m.id).catch(() => {}); }
+          else { m.thumb = EDC.thumb; m.pal = EDC.pal; m.cl = EDC.cl; m.cs = EDC.cs; await DB.putCover(m.id, EDC.full).catch(() => {}); }
+        }
+        EDC = null; await DB.putMeta(m).catch(() => {}); closeSheet(); updateMS(); renderPage(); renderMini(); if (cur() === m) { setMesh(); if (OPEN) buildNP(); } toast('Đã lưu.');
+      });
+    });
 }
 function moodSheet(id) {
   const m = SONGS.get(id); if (!m) return; MOOD_ID = id;
@@ -1402,7 +1553,7 @@ function moodSheet(id) {
 let STAB = 'look';
 function studioSheet(noAnim) {
   const seg = (key, opts) => '<div class="sseg">' + opts.map(([v, l]) => '<button class="' + (TH[key] === v ? 'on' : '') + '" data-act="th" data-k="' + key + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
-  const tabs = [['look', 'Màu'], ['np', 'Đang phát'], ['text', 'Chữ'], ['home', 'Trang chủ']];
+  const tabs = [['look', 'Màu'], ['np', 'Phát'], ['text', 'Chữ'], ['home', 'Trang chủ'], ['data', 'Sao lưu']];
   let body = '';
   if (STAB === 'look') {
     body = '<p class="lbl">Màu nhấn</p><div class="accs">' + ACCENTS.map(([k, l, c]) => '<button class="acc' + (TH.acc === k ? ' on' : '') + '" data-act="th" data-k="acc" data-v="' + k + '" aria-label="' + l + '"><i style="background:' + (k === 'cover' ? 'conic-gradient(var(--c1),var(--c2),var(--c3),var(--c1))' : c) + '"></i><span>' + l + '</span></button>').join('') + '</div><p class="hint">Dùng cho nút chính, thanh tiến trình, mục đang chọn. "Theo bài" đổi màu theo ảnh bìa bài đang phát.</p>' +
@@ -1416,6 +1567,12 @@ function studioSheet(noAnim) {
     body = '<p class="lbl">Kiểu chữ</p>' + seg('font', [['sans', 'Hiện đại'], ['serif', 'Tạp chí']]) +
       '<p class="lbl">Cỡ chữ</p>' + seg('size', [['s', 'Nhỏ'], ['m', 'Vừa'], ['l', 'Lớn']]) + '<p class="hint">Áp dụng cho trang trong app và lời bài hát.</p>' +
       '<div class="tprev"><b>Nghe gần đây</b><span>Mình chạy qua những con phố tím</span></div>';
+  } else if (STAB === 'data') {
+    const all = [...SONGS.values()]; const sz = all.reduce((t, m) => t + (m.size || 0), 0);
+    body = '<p class="hint">Nhạc nằm trong bộ nhớ của app trên iPhone. iOS có thể xóa vùng này khi máy gần hết dung lượng, nên thỉnh thoảng bạn sao lưu ra app Tệp hoặc iCloud Drive.</p>' +
+      '<div class="bkopt"><b>Chỉ dữ liệu</b><span>Lời bài hát, playlist, mood, lượt nghe, lịch sử, ảnh bìa đã sửa và giao diện. File nhỏ. Khôi phục vào máy đã có sẵn các bài nhạc.</span><button class="gbtn" data-act="bkdata">Sao lưu dữ liệu</button></div>' +
+      '<div class="bkopt"><b>Kèm cả nhạc</b><span>' + all.length + ' bài, khoảng ' + mb(sz) + '. Dùng khi đổi máy hoặc cài lại app.</span><button class="gbtn" data-act="bkfull">Sao lưu kèm nhạc</button></div>' +
+      '<div class="bkopt"><b>Khôi phục</b><span>Chọn file .nhac đã lưu. Bài đã có trong máy được cập nhật, không bị trùng.</span><button class="gbtn" data-act="bkrestore">Chọn file sao lưu</button></div>';
   } else {
     body = '<p class="hint">Bật, tắt và sắp xếp các mục trên Trang chủ.</p><div class="hlist">' + TH.home.map((k, i) => { const off = TH.homeOff.includes(k); return '<div class="hrow' + (off ? ' off' : '') + '"><button class="htog" data-act="htog" data-k="' + k + '" role="switch" aria-checked="' + !off + '"><i></i></button><span>' + HOME_SECS[k] + '</span><button class="mv" data-act="hmv" data-k="' + k + '" data-d="-1" aria-label="Lên"' + (i ? '' : ' disabled') + '>' + IC.up + '</button><button class="mv" data-act="hmv" data-k="' + k + '" data-d="1" aria-label="Xuống"' + (i < TH.home.length - 1 ? '' : ' disabled') + '>' + IC.dn + '</button></div>'; }).join('') + '</div>' +
       '<button class="gbtn wide" data-act="hreset">Về mặc định</button>';
@@ -1429,9 +1586,9 @@ function signalPop() {
   box.innerHTML = '<p class="sg-h">Đường đi của âm thanh</p><ol class="path"><li><b>Nguồn</b><span>File ' + esc(src) + (f.lossless ? ', lossless' : ', nén có mất dữ liệu') + ', lưu ngay trong máy</span></li><li><b>Giải mã</b><span>Safari (WebKit) giải mã sang PCM</span></li><li><b>Xử lý</b><span>iOS trộn âm và đổi tần số mẫu cho khớp thiết bị phát</span></li><li><b>Đầu ra</b><span>Loa hoặc tai nghe đang kết nối</span></li></ol><p class="sg-n">' + (f.lossless ? 'Trình duyệt không phát bit-perfect, và tai nghe Bluetooth như AirPods vẫn nén lại khi truyền. Muốn nghe đúng ' + (isHiRes(f) ? 'Hi-Res' : 'lossless') + ' cần tai nghe có dây và DAC.' : 'Đây là file nén nên không phải lossless, dù phát qua thiết bị nào.') + '</p>';
   box.hidden = false;
 }
-function queueSheet() {
-  const rws = P.queue.map((id, i) => { const m = SONGS.get(id); if (!m) return ''; return '<div class="row' + (i === P.qi ? ' cur' : '') + '" style="' + (i < P.qi ? 'opacity:.45' : '') + '"><button class="main" data-act="jump" data-i="' + i + '"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><span class="meta"><span class="t">' + esc(m.title) + '</span><span class="a">' + esc(m.artist || '') + '</span></span></button>' + (i !== P.qi ? '<button class="more" data-act="qrm" data-i="' + i + '" aria-label="Bỏ khỏi danh sách chờ">' + IC.x + '</button>' : '') + '</div>'; }).join('');
-  sheet('<h3>Chờ phát</h3><p class="muted small">' + P.queue.length + ' bài, đang ở bài ' + (P.qi + 1) + '</p>' + rws, s => { const c = s.querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' }); });
+function queueSheet(noAnim) {
+  const rws = P.queue.map((id, i) => { const m = SONGS.get(id); if (!m) return ''; return '<div class="row' + (i === P.qi ? ' cur' : '') + '" style="' + (i < P.qi ? 'opacity:.45' : '') + '"><button class="main" data-act="jump" data-i="' + i + '"><span class="art" style="' + artStyle(m) + '">' + artTxt(m) + '</span><span class="meta"><span class="t">' + esc(m.title) + '</span><span class="a">' + esc(m.artist || '') + '</span></span></button>' + (i > P.qi + 1 ? '<button class="mv" data-act="qup" data-i="' + i + '" aria-label="Lên">' + IC.up + '</button>' : '') + (i > P.qi && i < P.queue.length - 1 ? '<button class="mv" data-act="qdn" data-i="' + i + '" aria-label="Xuống">' + IC.dn + '</button>' : '') + (i !== P.qi ? '<button class="more" data-act="qrm" data-i="' + i + '" aria-label="Bỏ khỏi danh sách chờ">' + IC.x + '</button>' : '') + '</div>'; }).join('');
+  sheet('<h3>Chờ phát</h3><p class="muted small">' + P.queue.length + ' bài, đang ở bài ' + (P.qi + 1) + '</p>' + rws, s => { if (noAnim) return; const c = s.querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' }); }, 'queue', noAnim);
 }
 
 /* ================= actions ================= */
@@ -1452,7 +1609,7 @@ const ACT = {
   nav: el => { TAB = el.dataset.k; SUB = null; renderPage(); window.scrollTo(0, 0); },
   add: () => pickFiles(), demos: () => makeDemos(), studio: () => studioSheet(),
   seg: el => { LIBSEG = el.dataset.k; renderPage(); },
-  playrow: el => { const ctx = el.dataset.ctx; const ids = CTX[ctx]; playIds(ids, +el.dataset.i, { src: ctx === 'sub' ? subName() : ctx === 'search' ? 'Tìm kiếm' : ctx === 'home' ? 'Trang chủ' : ctx === 'lossless' ? 'Lossless' : ctx === 'top' ? 'Hay nghe nhất' : ctx === 'rand' ? 'Gợi ý hôm nay' : 'Thư viện', shuffle: false }); },
+  playrow: el => { const ctx = el.dataset.ctx; const ids = CTX[ctx]; playIds(ids, +el.dataset.i, { src: ctx === 'sub' ? subName() : ctx === 'search' ? 'Tìm kiếm' : ctx === 'home' ? 'Trang chủ' : ctx === 'lossless' ? 'Lossless' : ctx === 'top' ? 'Hay nghe nhất' : ctx === 'rand' ? 'Gợi ý hôm nay' : ctx === 'hist' ? 'Lịch sử' : ctx === 'sub' ? subName() : 'Thư viện', shuffle: false }); },
   playall: () => playIds(CTX.songs, 0, { src: 'Thư viện', shuffle: false }), shuffleall: () => playIds(CTX.songs, null, { src: 'Thư viện', shuffle: true }),
   playsub: () => playIds(CTX.sub, 0, { src: subName(), shuffle: false }), shufflesub: () => playIds(CTX.sub, null, { src: subName(), shuffle: true }),
   playmood: el => { const k = el.dataset.m; const ids = [...SONGS.values()].filter(m => m.mood === k).map(m => m.id); playIds(ids, null, { src: 'Mood ' + MOODS[k].name, shuffle: true }); },
@@ -1494,7 +1651,14 @@ const ACT = {
   addto: el => { const l = LISTS.find(x => x.id === el.dataset.l); closeSheet(); if (!l) return; if (l.songs.includes(MENU_ID)) { toast('Bài này đã có trong ' + l.name + '.'); return; } l.songs.push(MENU_ID); saveLists(); toast('Đã thêm vào ' + l.name + '.'); softPage(); },
   addnew: () => { const id = MENU_ID; askText('Tên playlist mới', '', 'Tạo', name => { LISTS.push({ id: uid(), name, songs: [id] }); saveLists(); toast('Đã tạo ' + name + '.'); softPage(); }); },
   'm-rmlist': () => { const l = subOf(); closeSheet(); if (!l) return; l.songs = l.songs.filter(x => x !== MENU_ID); saveLists(); renderPage(); },
-  'm-edit': () => { const m = SONGS.get(MENU_ID); askText('Tên bài', m.title, 'Tiếp', t => askText('Ca sĩ', m.artist, 'Lưu', a => { m.title = t; m.artist = a; DB.putMeta(m).catch(() => {}); updateMS(); renderPage(); renderMini(); if (OPEN && cur() === m) buildNP(); toast('Đã lưu.'); })); },
+  'm-edit': () => editSheet(MENU_ID),
+  edcov: () => pickImage(async f => { let im; try { im = await loadImg(f); } catch (e) { toast('Không đọc được ảnh này.'); return; } const c = await processCoverSrc(im); if (!c) { toast('Không đọc được ảnh này.'); return; } EDC = c; const a = $('#edart'); if (a) { a.textContent = ''; a.style.background = 'center/cover url(' + URL.createObjectURL(c.thumb) + ')'; } const d = $('#edcovdel'); if (d) d.hidden = false; }),
+  edcovdel: () => { EDC = 'del'; const a = $('#edart'); if (a) { a.style.background = 'var(--glass-bg)'; a.textContent = '♪'; } const d = $('#edcovdel'); if (d) d.hidden = true; },
+  opensmart: el => { SUB = { type: 'smart', k: el.dataset.k, name: SMART[el.dataset.k].name }; renderPage(); window.scrollTo(0, 0); },
+  histclear: () => confirmSheet('Xóa toàn bộ lịch sử nghe và thống kê thời gian nghe? Lượt nghe của từng bài vẫn giữ.', 'Xóa', () => { HIST = []; STATS = { days: {} }; lsSet('nhac-hist', HIST); lsSet('nhac-stats', STATS); SONGS.forEach(m => { if (m.secs) { m.secs = 0; DB.putMeta(m).catch(() => {}); } }); renderPage(); toast('Đã xóa lịch sử.'); }),
+  qup: el => { const i = +el.dataset.i; if (i > P.qi + 1) { [P.queue[i - 1], P.queue[i]] = [P.queue[i], P.queue[i - 1]]; saveP(); queueSheet(true); } },
+  qdn: el => { const i = +el.dataset.i; if (i > P.qi && i < P.queue.length - 1) { [P.queue[i + 1], P.queue[i]] = [P.queue[i], P.queue[i + 1]]; saveP(); queueSheet(true); } },
+  bkdata: () => makeBackup(false), bkfull: () => makeBackup(true), bksave: () => saveBackup(), bkrestore: () => pickAny(f => restoreBackup(f)),
   'm-del': () => { const m = SONGS.get(MENU_ID); confirmSheet('Xóa “' + m.title + '” khỏi app? File gốc trong app Tệp vẫn còn.', 'Xóa', async () => {
     const id = m.id, playing = P.queue[P.qi] === id;
     await DB.del(id).catch(() => {}); SONGS.delete(id); if (thumbUrl.has(id)) { URL.revokeObjectURL(thumbUrl.get(id)); thumbUrl.delete(id); }
@@ -1560,7 +1724,7 @@ ACT.tspause = () => { if (audio.paused) { intent = true; audio.play().catch(() =
 ACT.tscancel = () => tsClose();
 
 /* ================= updates ================= */
-const APP_VERSION = '20261219-092405';
+const APP_VERSION = '20261219-174345';
 let lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:' || Date.now() - lastCheck < 600000) return; lastCheck = Date.now();
