@@ -172,6 +172,7 @@ body.has-mini .page{padding-bottom:calc(186px + var(--sb))}
 .wv{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
 .wv i{flex:1;background:#fff;border-radius:2px;min-height:3px}
 .wv.dim{opacity:.24}
+.wvc{position:absolute;inset:0;overflow:hidden;transform:translate3d(-100%,0,0);will-change:transform}.wvc .wv{will-change:transform;transform:translate3d(100%,0,0)}
 .wave.est .wv i{opacity:.75}
 .times{display:flex;justify-content:space-between;font:500 11px var(--mono);color:var(--muted);margin-top:6px;letter-spacing:.04em;flex:none}
 .ctrls{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex:none}
@@ -604,7 +605,22 @@ async function analyzeAudio(blob) {
     catch (e) { buf = null; }
   }
   if (!buf) return null;
-  const sr = buf.sampleRate, n = buf.length, A = buf.getChannelData(0), B = buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+  const sr = buf.sampleRate, A = buf.getChannelData(0).slice(), B = buf.numberOfChannels > 1 ? buf.getChannelData(1).slice() : null; buf = null;
+  return featInWorker(A, B, sr);
+}
+let featW = null, featSeq = 0; const featCb = {};
+function featInWorker(A, B, sr) {
+  try {
+    if (!featW) {
+      const src = 'const clamp01=' + clamp01.toString() + ';' + featFrom.toString() + ';onmessage=e=>{let r=null;try{r=featFrom(e.data.A,e.data.B,e.data.sr);}catch(x){}postMessage({id:e.data.id,r});};';
+      featW = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      featW.onmessage = e => { const f = featCb[e.data.id]; delete featCb[e.data.id]; if (f) f(e.data.r); };
+    }
+    return new Promise(res => { const id = ++featSeq; featCb[id] = res; const tr = [A.buffer]; if (B) tr.push(B.buffer); featW.postMessage({ id, A, B, sr }, tr); });
+  } catch (e) { return Promise.resolve(featFrom(A, B, sr)); }
+}
+function featFrom(A, B, sr) {
+  const n = A.length;
   const hop = Math.round(sr / 43), fl = hop * 2, total = Math.max(0, Math.floor((n - fl) / hop));
   if (total < 60) return null;
   const rms = new Float32Array(total), hf = new Float32Array(total);
@@ -968,11 +984,12 @@ function silentWav() {
   w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 16000, true); v.setUint32(28, 16000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
   let s = ''; b.forEach(x => { s += String.fromCharCode(x); }); return 'data:audio/wav;base64,' + btoa(s);
 }
-let unlocked = false, intent = false;
+let unlocked = false, intent = false, unlocking = false;
 function unlock() {
   if (unlocked) return; unlocked = true;
-  try { if (!audio.getAttribute('src')) audio.src = silentWav(); audio.muted = true; const p = audio.play(); const done = () => { if (!intent) audio.pause(); audio.muted = false; }; if (p) p.then(done).catch(() => { audio.muted = false; }); else done(); }
-  catch (e) { audio.muted = false; }
+  if (audio.getAttribute('src')) return; // a real song is loaded: the user's own tap plays it
+  try { unlocking = true; audio.src = silentWav(); audio.muted = true; const p = audio.play(); const done = () => { unlocking = false; if (!intent && !curId) audio.pause(); audio.muted = false; }; if (p) p.then(done).catch(() => { unlocking = false; audio.muted = false; }); else done(); }
+  catch (e) { unlocking = false; audio.muted = false; }
 }
 async function loadSong(id, play, pos) {
   const m = SONGS.get(id); if (!m) return;
@@ -1007,6 +1024,11 @@ function next(auto) {
 }
 function prev() { if (!P.queue.length) return; if (audio.currentTime > 3 || (P.qi === 0 && P.repeat !== 'all')) { audio.currentTime = 0; return; } P.qi = P.qi > 0 ? P.qi - 1 : P.queue.length - 1; saveP(); loadSong(P.queue[P.qi], true, 0); }
 function setShuffle(on) { const id = P.queue[P.qi]; P.shuffle = on; if (!P.base.length) P.base = P.queue.slice(); if (on) { P.queue = [id].concat(shuffle(P.base.filter(x => x !== id))); P.qi = 0; } else { P.queue = P.base.slice(); P.qi = Math.max(0, P.queue.indexOf(id)); } saveP(); updateNP(); }
+function msState() {
+  if (!('mediaSession' in navigator) || !curId || unlocking) return;
+  try { navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; } catch (e) {}
+  try { const d = audio.duration; if (navigator.mediaSession.setPositionState && isFinite(d) && d > 0) navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime || 0, d), playbackRate: audio.playbackRate || 1 }); } catch (e) {}
+}
 function updateMS() {
   if (!('mediaSession' in navigator)) return; const m = cur(); if (!m) return;
   const meta = art => { try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.title, artist: m.artist || '', album: m.album || '', artwork: art }); } catch (e) {} };
@@ -1023,12 +1045,13 @@ if ('mediaSession' in navigator) {
 let lastSave = 0;
 audio.addEventListener('timeupdate', () => {
   const now = Date.now();
-  if (now - lastSave > 4000) { lastSave = now; saveP(); try { if (navigator.mediaSession && navigator.mediaSession.setPositionState && isFinite(audio.duration)) navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch (e) {} }
-  paintTime();
+  if (now - lastSave > 5000) { lastSave = now; saveP(); msState(); }
+  if (!clockRaf) paintTime();
 });
+audio.addEventListener('seeked', msState); audio.addEventListener('durationchange', msState);
 audio.addEventListener('ended', () => { if (TS) { tsEnded(); return; } next(true); });
 audio.addEventListener('play', onPlayState); audio.addEventListener('pause', () => { saveP(); onPlayState(); });
-audio.addEventListener('loadedmetadata', () => { const m = SONGS.get(curId); if (m && isFinite(audio.duration) && Math.abs((m.dur || 0) - audio.duration) > 1) { m.dur = audio.duration; DB.putMeta(m).catch(() => {}); } paintTime(); });
+audio.addEventListener('loadedmetadata', () => { const m = SONGS.get(curId); if (m && isFinite(audio.duration) && Math.abs((m.dur || 0) - audio.duration) > 1) { m.dur = audio.duration; DB.putMeta(m).catch(() => {}); } paintTime(); msState(); });
 audio.addEventListener('error', () => { if (curUrl && audio.src === curUrl) toast('Không phát được file này.'); });
 function clearSleep() { clearInterval(sleepTimer); sleepTimer = null; sleepAt = 0; sleepEnd = false; paintSleep(); }
 function setSleep(min) {
@@ -1046,7 +1069,7 @@ async function runAnalysis() {
   if (anBusy) return; anBusy = true;
   while (anQ.length) {
     const id = anQ[0]; const m = SONGS.get(id);
-    if (m && !m.feat && (m.size || 0) > 9e6 && !audio.paused) { await new Promise(r => { const f = () => { audio.removeEventListener('pause', f); r(); }; audio.addEventListener('pause', f); }); await sleepMs(1500); continue; }
+    if (m && !m.feat && (m.size || 0) > 4e6 && !audio.paused) { await new Promise(r => { const f = () => { audio.removeEventListener('pause', f); r(); }; audio.addEventListener('pause', f); }); await sleepMs(1500); continue; }
     if (m && !m.feat) {
       try { const blob = await DB.getFile(id); m.feat = (blob && await analyzeAudio(blob)) || { fail: 1 }; } catch (e) { m.feat = { fail: 1 }; }
       if (m.moodSrc !== 'user') { m.mood = guessMood(m); m.moodSrc = 'auto'; }
@@ -1054,7 +1077,7 @@ async function runAnalysis() {
       if (cur() === m) { buildWave(); setMesh(); const pm = $('#pmood'); if (pm) pm.textContent = moodLabel(m); }
       softPage();
     }
-    anQ.shift(); await sleepMs(120);
+    anQ.shift(); await sleepMs(2500);
   }
   anBusy = false;
 }
@@ -1169,7 +1192,7 @@ function renderMini() {
 /* ================= Now Playing ================= */
 const PRESETS = { glass: 'Kính hiện đại', vinyl: 'Đĩa than', full: 'Tràn viền', mood: 'Khung cảnh mood' };
 function moodLabel(m) { if (!m.feat && m.moodSrc !== 'user' && anQ.includes(m.id)) return 'Đang nghe thử để đoán mood…'; const md = MOODS[m.mood] || MOODS.chill; return md.name; }
-function buildNP() {
+function buildNP() { paintTime.s = -1;
   const np = $('#np'); const m = cur(); if (!m) return;
   np.dataset.preset = TH.preset; np.classList.toggle('lyr', LYR);
   const u = tURL(m);
@@ -1188,7 +1211,7 @@ function buildNP() {
     '<div class="np-tags"><button class="qbadge" data-act="signal" id="qbtn">' + esc(qualityLine(m.fmt, kbpsOf(m)) || 'KHÔNG RÕ ĐỊNH DẠNG') + '</button><button class="mchip" data-act="moodsheet"><i style="background:' + (MOODS[m.mood] || MOODS.chill).acc + '"></i><span id="pmood">' + esc(moodLabel(m)) + '</span></button></div>' +
     '<div class="sig glass" id="sig" hidden></div></div>' +
     (TH.viz ? '<canvas class="viz" id="viz" aria-hidden="true"></canvas>' : '') +
-    '<div class="wave" id="wave" role="slider" tabindex="0" aria-label="Thanh tua"><div class="wv dim" id="wvd"></div><div class="wv lit" id="wvl"></div></div><div class="times"><span id="tcur">0:00</span><span id="tleft">--:--</span></div>' +
+    '<div class="wave" id="wave" role="slider" tabindex="0" aria-label="Thanh tua"><div class="wv dim" id="wvd"></div><div class="wvc" id="wvc"><div class="wv lit" id="wvl"></div></div></div><div class="times"><span id="tcur">0:00</span><span id="tleft">--:--</span></div>' +
     '<div class="ctrls"><button data-act="shuffle" id="bshuf" aria-label="Phát ngẫu nhiên">' + IC.shuffle + '</button><button data-act="prev" aria-label="Bài trước">' + IC.prev + '</button><button class="big" data-act="toggle" id="bplay" aria-label="Phát">' + IC.play + '</button><button data-act="next" aria-label="Bài tiếp">' + IC.next + '</button><button data-act="repeat" id="brep" aria-label="Lặp">' + IC.repeat + '<span class="badge" id="rep1" hidden>1</span></button></div>' +
     '<div class="np-bottom"><button data-act="lyrics" class="' + (LYR ? 'on' : '') + '">' + IC.mic + 'Lời bài hát</button><button data-act="sleep">' + IC.moon + '<span id="slpt">' + sleepLabel() + '</span></button><button data-act="queue">' + IC.queue + 'Chờ phát</button></div></div>';
   if (TH.preset === 'mood') { Scene.setMood(MOODS[m.mood] ? m.mood : 'chill'); Scene.mount($('#pslot')); }
@@ -1219,7 +1242,7 @@ function buildWave() {
 }
 function wireNP() {
   const wave = $('#wave'); if (!wave) return; let drag = false;
-  const seekAt = x => { const r = wave.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (x - r.left) / r.width)); const d = isFinite(audio.duration) ? audio.duration : 0; if (d) { audio.currentTime = p * d; paintTime(); } };
+  const seekAt = x => { const r = wave.getBoundingClientRect(); const p = Math.min(1, Math.max(0, (x - r.left) / r.width)); const d = curId && isFinite(audio.duration) ? audio.duration : 0; if (d) { audio.currentTime = p * d; paintTime(); } else if (cur() && cur().dur) { P.pos = p * cur().dur; saveP(); paintTime(); } };
   wave.addEventListener('pointerdown', e => { if (curId !== P.queue[P.qi]) return; drag = true; wave.setPointerCapture(e.pointerId); seekAt(e.clientX); });
   wave.addEventListener('pointermove', e => { if (drag) seekAt(e.clientX); });
   wave.addEventListener('pointerup', () => { drag = false; }); wave.addEventListener('pointercancel', () => { drag = false; });
@@ -1244,12 +1267,13 @@ function paintTime() {
   const dur = isFinite(d) && d > 0 ? d : (m && m.dur) || 0; const p = dur ? Math.min(1, t / dur) : 0;
   const mbar = $('#mbar'); if (mbar) mbar.style.transform = 'scaleX(' + p + ')';
   if (!OPEN) return;
-  const l = $('#wvl'); if (l) l.style.clipPath = 'inset(0 ' + ((1 - p) * 100) + '% 0 0)';
+  const c = $('#wvc'), l = $('#wvl'); if (c && l) { const q = ((1 - p) * 100).toFixed(2); c.style.transform = 'translate3d(-' + q + '%,0,0)'; l.style.transform = 'translate3d(' + q + '%,0,0)'; }
+  const sec = Math.floor(t); if (sec === paintTime.s && dur === paintTime.d) { if (LYR) syncLyrics(false); return; } paintTime.s = sec; paintTime.d = dur;
   const tc = $('#tcur'); if (tc) { tc.textContent = fmt(t) === '--:--' ? '0:00' : fmt(t); $('#tleft').textContent = dur ? '-' + fmt(Math.max(.5, dur - t)) : '--:--'; const w = $('#wave'); w.setAttribute('aria-valuenow', Math.round(t)); w.setAttribute('aria-valuetext', fmt(t) + ' trên ' + fmt(dur)); }
   if (LYR) syncLyrics(false);
 }
 let clockRaf = 0, clockLast = 0;
-function startClock() { if (clockRaf) return; const tick = ts => { clockRaf = 0; if (!OPEN || audio.paused || document.hidden) return; if (ts - clockLast > 66) { clockLast = ts; paintTime(); } clockRaf = requestAnimationFrame(tick); }; clockRaf = requestAnimationFrame(tick); }
+function startClock() { if (clockRaf) return; const tick = ts => { clockRaf = 0; if (!OPEN || audio.paused || document.hidden) return; if (ts - clockLast > 30) { clockLast = ts; paintTime(); } clockRaf = requestAnimationFrame(tick); }; clockRaf = requestAnimationFrame(tick); }
 function paintSleep() { const s = $('#slpt'); if (s) s.textContent = sleepLabel(); }
 let vizRaf = 0; const vizV = new Float32Array(28);
 function startViz() { if (vizRaf) return; const tick = ts => { vizRaf = 0; if (!OPEN || !TH.viz || document.hidden) return; if (ts - (startViz.l || 0) >= 32) { startViz.l = ts; drawViz(ts); } const settled = audio.paused && vizV.every(v => v < .02); if (!settled) vizRaf = requestAnimationFrame(tick); }; vizRaf = requestAnimationFrame(tick); }
@@ -1279,7 +1303,7 @@ function closeNP() {
   spring('np', null, H, x => { np.style.transform = 'translate3d(0,' + x + 'px,0)'; }, () => { if (!OPEN) { np.hidden = true; np.setAttribute('aria-hidden', 'true'); np.innerHTML = ''; } });
 }
 function onSongChange() { setMesh(); renderMini(); if (OPEN) buildNP(); softPage(); LYRC = null; lyrIdx = -1; }
-function onPlayState() { if (!audio.paused) startClock(); document.body.classList.toggle('is-playing', !audio.paused); renderMini(); updateNP(); const eqs = document.querySelectorAll('#page .eq'); eqs.forEach(e => e.classList.toggle('paused', audio.paused)); }
+function onPlayState() { if (unlocking || !curId) return; if (!audio.paused && !intent) { audio.pause(); return; } if (!audio.paused) startClock(); msState(); document.body.classList.toggle('is-playing', !audio.paused); renderMini(); updateNP(); const eqs = document.querySelectorAll('#page .eq'); eqs.forEach(e => e.classList.toggle('paused', audio.paused)); }
 
 /* ================= sheets ================= */
 function sheet(html, onWire, cls, noAnim) {
@@ -1454,7 +1478,7 @@ ACT.tspause = () => { if (audio.paused) { intent = true; audio.play().catch(() =
 ACT.tscancel = () => tsClose();
 
 /* ================= updates ================= */
-const APP_VERSION = '20261218-215621';
+const APP_VERSION = '20261219-091312';
 let lastCheck = 0;
 function checkUpdate() {
   if (location.protocol !== 'https:' || Date.now() - lastCheck < 600000) return; lastCheck = Date.now();
@@ -1485,8 +1509,8 @@ Scene.setBeat(() => { const m = cur(); return { bpm: (m && m.feat && m.feat.bpm)
   for (const m of SONGS.values()) if (!m.fmt) { DB.getFile(m.id).then(async b => { if (!b) return; m.fmt = await readFormat(new File([b], m.name || 'x', { type: b.type })); DB.putMeta(m).catch(() => {}); }).catch(() => {}); }
   P.queue = (P.queue || []).filter(id => SONGS.has(id)); P.base = (P.base || []).filter(id => SONGS.has(id)); if (P.qi >= P.queue.length) P.qi = 0;
   setMesh(); renderPage(); renderMini();
-  if (cur()) await loadSong(P.queue[P.qi], false, P.pos || 0);
-  queueAnalysis([...SONGS.values()].filter(m => !m.feat).map(m => m.id), false);
+  paintTime();
+  setTimeout(() => queueAnalysis([...SONGS.values()].filter(m => !m.feat).map(m => m.id), false), 8000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   setTimeout(checkUpdate, 2500);
 })();
