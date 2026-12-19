@@ -1,6 +1,13 @@
 {
+  "id": "./",
   "name": "Nhạc của Toàn",
   "short_name": "Nhạc",
+  "description": "Trình phát nhạc riêng cho file nhạc trong máy, nghe không cần mạng.",
+  "categories": [
+    "music",
+    "entertainment"
+  ],
+  "orientation": "portrait",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
