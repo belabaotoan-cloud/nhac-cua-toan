@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>iCheck – quét virus iPhone</title>
+<meta name="claude:search" content="App kiểm tra iPhone có bị virus, mã độc hay hoạt động bất thường không, chạy ngay trên điện thoại. Người dùng đi qua danh sách quét từng chỗ mã độc hay ẩn như hồ sơ cấu hình, jailbreak, proxy, bàn phím lạ, thiết bị đăng nhập Apple ID, rồi đo hiệu năng CPU và độ mượt màn hình để phát hiện máy bị bóp hay giật. Giao diện tối như app nghe nhạc với thanh phát mini, có báo cáo và cách xử lý.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="iCheck">
+<meta name="theme-color" content="#120f14">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120f14;--card:#1f1a22;--card2:#2a2330;--ink:#f6f1f4;--mute:#a99fae;--acc:#ff5a6e;--ok:#3ddc97;--warn:#ffc247;--bad:#ff5a6e;--line:#352d3a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1}
+.app{max-width:520px;margin:0 auto;padding:16px 16px 170px}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--card2);font-weight:600}
+.pill.acc{background:var(--acc);color:#fff}
+.view{display:none}.view.on{display:block}
+.ttl{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:4px 2px 4px}
+.sub{color:var(--mute);margin:0 2px 16px}
+.st{flex:none;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--mute)}
+.st.s0{background:rgba(61,220,151,.15);color:var(--ok)}.st.s1{background:rgba(255,194,71,.15);color:var(--warn)}.st.s2{background:rgba(255,90,110,.18);color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+header.top b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+header.top b span{color:var(--acc)}
+header.top small{color:var(--mute);font-size:13px}
+</style>
+<header class="top"><b>i<span>Check</span></b><small id="today"></small></header>
+
+<!-- HOME -->
+<section class="view on" id="v-home">
+<style>
+.hero{position:relative;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,var(--h1,#ff5a6e) 0%,var(--h2,#b8324a) 50%,#24121a 100%);aspect-ratio:1/1;max-height:60vh;display:grid;place-items:center;width:100%;transition:background .4s}
+.hero svg.sh{width:56%;height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.35))}
+.scan{transform-origin:60px 70px;animation:sc 2.4s linear infinite}
+@keyframes sc{to{transform:rotate(360deg)}}
+.ring{position:absolute;right:16px;top:16px;width:64px;height:64px}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700}
+.now{margin:18px 2px 6px}
+.now h1{font-size:34px;font-weight:800;letter-spacing:-.02em}
+.now p{margin:4px 0 0;color:var(--mute)}
+.bar{height:4px;border-radius:4px;background:var(--line);margin:16px 2px 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .4s}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:0 2px}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:28px;margin:14px 0 22px}
+.ctrl .big{width:72px;height:72px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.ctrl .sm{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.specs div{background:var(--card);border-radius:18px;padding:12px}
+.specs small{display:block;color:var(--mute);font-size:13px}
+.specs b{font-weight:700;font-size:20px}
+.truth{margin:14px 0 0;background:var(--card);border-radius:18px;padding:14px;font-size:14px;color:var(--mute)}
+.truth b{color:var(--ink)}
+</style>
+<div class="hero" id="hero">
+  <svg class="sh" viewBox="0 0 120 140" aria-hidden="true">
+    <path d="M60 8 L104 26 V62 C104 96 84 120 60 132 C36 120 16 96 16 62 V26 Z" fill="#141016" stroke="#f6f1f4" stroke-opacity=".3" stroke-width="3"/>
+    <g class="scan"><path d="M60 70 L60 30 A40 40 0 0 1 94 50 Z" fill="#fff" opacity=".12"/></g>
+    <circle cx="60" cy="70" r="26" fill="none" stroke="#f6f1f4" stroke-opacity=".2" stroke-width="2"/>
+    <circle cx="60" cy="70" r="12" fill="none" stroke="#f6f1f4" stroke-opacity=".2" stroke-width="2"/>
+    <g id="heroMark"></g>
+  </svg>
+  <div class="ring"><svg viewBox="0 0 36 36" width="64" height="64"><circle cx="18" cy="18" r="15" fill="rgba(0,0,0,.25)" stroke="rgba(255,255,255,.25)" stroke-width="3"/><circle id="ringArc" cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 100" transform="rotate(-90 18 18)" pathLength="100"/></svg><b id="ringTxt">0%</b></div>
+</div>
+<div class="now"><h1 id="verdict">Chưa quét</h1><p id="vSub"></p></div>
+<div class="bar"><i id="homeBar"></i></div>
+<div class="times"><span id="doneTxt"></span><span id="totalTxt"></span></div>
+<div class="ctrl">
+  <button class="sm" data-go="perf" aria-label="Đo hiệu năng"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></button>
+  <button class="big" id="playAll" aria-label="Bắt đầu quét"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+  <button class="sm" data-go="report" aria-label="Xem báo cáo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg></button>
+</div>
+<div class="specs" id="specs"></div>
+<p class="truth"><b>Nói thật trước:</b> iPhone không cho bất kỳ app nào quét virus trong máy, kể cả các app “diệt virus” trên App Store. Mã độc trên iPhone gần như luôn đi qua vài cửa: hồ sơ cấu hình, app cài ngoài App Store, jailbreak, proxy, tài khoản bị chiếm. iCheck dẫn bạn mở đúng từng cửa đó trong Cài đặt, và tự đo xem máy có chạy chậm hay giật bất thường không.</p>
+</section>
+
+<!-- SECURITY -->
+<section class="view" id="v-sec">
+<style>
+.grp{font-size:13px;font-weight:700;color:var(--mute);margin:18px 6px 4px}
+.row{display:flex;align-items:center;gap:14px;padding:10px 6px;border-radius:16px;width:100%;text-align:left}
+.row:active{background:var(--card)}
+.art{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--card2);font-weight:800;color:var(--mute)}
+.art.s0{background:rgba(61,220,151,.15);color:var(--ok)}.art.s1{background:rgba(255,194,71,.15);color:var(--warn)}.art.s2{background:rgba(255,90,110,.18);color:var(--bad)}
+.art svg{width:24px;height:24px}
+.row .tx{flex:1}
+.row b{display:block;font-weight:600}
+.row small{color:var(--mute);font-size:13px;display:block}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:0 2px 8px}
+</style>
+<h2 class="ttl">Quét bảo mật</h2>
+<p class="sub">15 chỗ mã độc và kẻ gian hay ẩn trên iPhone. Mỗi mục chỉ đúng đường vào Cài đặt, bạn mở ra xem rồi chọn cái mình thấy.</p>
+<div class="acts"><button class="pill acc" id="playAll2">Quét lần lượt</button><button class="pill" id="resetS">Quét lại từ đầu</button></div>
+<div id="secList"></div>
+</section>
+
+<!-- PERF -->
+<section class="view" id="v-perf">
+<style>
+.card{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px}
+.card h3{font-size:20px;font-weight:700;margin-bottom:4px}
+.card p.hw{margin:0 0 12px;color:var(--mute);font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:10px 0 6px}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.bars i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:var(--card2);height:4%;transition:height .3s}
+.bars i.on{background:var(--ink)}.bars i.dip{background:var(--warn)}
+.bars span{font-size:12px;color:var(--mute)}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.big3 div{background:var(--card2);border-radius:14px;padding:10px}
+.big3 small{display:block;font-size:12px;color:var(--mute)}
+.big3 b{font-size:22px;font-weight:800}
+.res{border-radius:14px;padding:12px;font-size:15px;background:var(--card2);margin-top:8px}
+.res.s0{background:rgba(61,220,151,.12)}.res.s1{background:rgba(255,194,71,.12)}.res.s2{background:rgba(255,90,110,.14)}
+.track{position:relative;height:56px;border-radius:14px;background:var(--bg);overflow:hidden;margin:10px 0}
+.track i{position:absolute;top:8px;width:40px;height:40px;border-radius:12px;background:var(--acc);left:0}
+.hist{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<h2 class="ttl">Hiệu năng</h2>
+<p class="sub">Đo thật trên máy. Máy bị app lạ chạy ngầm, pin chai hoặc quá nóng sẽ lộ ra ở đây.</p>
+
+<div class="card">
+  <h3>Sức mạnh CPU</h3>
+  <p class="hw">Chạy tải nặng 8 vòng liên tục. Máy khoẻ thì các vòng đều nhau. Nếu điểm tụt dần, máy đang bị bóp hiệu năng do nóng hoặc pin yếu. Tắt Chế độ nguồn điện thấp trước khi đo.</p>
+  <div class="bars" id="cpuBars"></div>
+  <div class="big3"><div><small>Điểm cao nhất</small><b id="cpuMax">–</b></div><div><small>Vòng cuối</small><b id="cpuLast">–</b></div><div><small>Tụt</small><b id="cpuDrop">–</b></div></div>
+  <button class="pill acc" id="cpuGo">Đo CPU</button>
+  <div id="cpuRes"></div>
+  <p class="hist" id="cpuHist"></p>
+</div>
+
+<div class="card">
+  <h3>Độ mượt &amp; giật lag</h3>
+  <p class="hw">Đo số khung hình mỗi giây và số lần khựng trong 5 giây. Đặt máy yên, đừng chạm vào màn hình khi đang đo.</p>
+  <div class="track"><i id="runner"></i></div>
+  <div class="big3"><div><small>Khung hình/giây</small><b id="fps">–</b></div><div><small>Khung bị khựng</small><b id="jank">–</b></div><div><small>Khựng lâu nhất</small><b id="freeze">–</b></div></div>
+  <button class="pill acc" id="fpsGo">Đo độ mượt</button>
+  <div id="fpsRes"></div>
+</div>
+</section>
+
+<!-- REPORT -->
+<section class="view" id="v-report">
+<style>
+.score{display:flex;align-items:flex-end;gap:12px;margin:6px 2px 16px}
+.score b{font-size:48px;font-weight:800;line-height:1}
+.score span{color:var(--mute);padding-bottom:6px}
+.iss{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.iss b{display:block;font-weight:700;margin-bottom:4px}
+.iss p{margin:0;font-size:14px;color:var(--mute)}
+.iss.s2{box-shadow:inset 4px 0 0 var(--bad)}.iss.s1{box-shadow:inset 4px 0 0 var(--warn)}
+.acts2{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+pre.txt{white-space:pre-wrap;background:var(--card);border-radius:18px;padding:14px;font:13px/1.6 ui-monospace,Menlo,monospace;color:var(--mute);margin:0}
+.last{background:var(--card);border-radius:18px;padding:14px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.last b{color:var(--ink)}
+</style>
+<h2 class="ttl">Kết quả</h2>
+<div class="score"><b id="repV">Chưa quét</b></div>
+<div id="repList"></div>
+<div class="last"><b>Vẫn thấy máy lạ dù mọi mục đều ổn?</b> Bật Chế độ phong toả (Cài đặt › Quyền riêng tư &amp; Bảo mật › Chế độ phong toả). Cách sạch nhất là sao lưu ảnh và danh bạ, rồi Đặt lại iPhone (Cài đặt › Cài đặt chung › Chuyển hoặc đặt lại iPhone › Xoá tất cả nội dung và cài đặt), cài lại app từ App Store, không khôi phục bản sao lưu cũ.</div>
+<div class="acts2"><button class="pill acc" id="copyRep">Chép báo cáo</button><button class="pill" id="resetAll">Xoá kết quả</button></div>
+<pre class="txt" id="repTxt"></pre>
+</section>
+</div>
+
+<!-- DOCK -->
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:10px 12px calc(8px + env(safe-area-inset-bottom))}
+.dock>*{max-width:496px;margin-left:auto;margin-right:auto}
+.mini{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;padding:8px 10px 8px 8px;position:relative;overflow:hidden}
+.mini .cov{flex:none;width:40px;height:40px;border-radius:10px;background:linear-gradient(160deg,#ff5a6e,#7a2236);display:grid;place-items:center}
+.mini .tx{flex:1;line-height:1.25}
+.mini b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini small{font-size:13px;color:var(--mute)}
+.mini button{width:44px;height:44px;display:grid;place-items:center}
+.mini .pg{position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--line)}
+.mini .pg i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.eq{display:flex;gap:3px;align-items:flex-end;height:18px}
+.eq i{width:4px;background:#fff;border-radius:2px;height:6px}
+.playing .eq i{animation:eq .8s ease-in-out infinite}.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{50%{height:18px}}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}
+nav.tabs button{display:grid;justify-items:center;gap:2px;min-height:50px;padding-top:4px;color:var(--mute);font-size:12px;font-weight:600}
+nav.tabs button.on{color:var(--acc)}
+nav.tabs svg{width:24px;height:24px}
+</style>
+<div class="dock">
+  <div class="mini" id="mini">
+    <div class="cov"><div class="eq"><i></i><i></i><i></i></div></div>
+    <div class="tx"><b id="mpT">Sẵn sàng quét</b><small id="mpS"></small></div>
+    <button id="mpBtn" aria-label="Bắt đầu quét"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+    <div class="pg"><i id="mpPg"></i></div>
+  </div>
+  <nav class="tabs">
+    <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Tổng quan</button>
+    <button data-v="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Quét</button>
+    <button data-v="perf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>Hiệu năng</button>
+    <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Kết quả</button>
+  </nav>
+</div>
+
+<!-- SHEET -->
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:520px;margin:0 auto;background:var(--card);border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .28s ease;max-height:90vh;overflow-y:auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
+.sheet .k{font-size:13px;color:var(--mute);font-weight:600}
+.sheet h3{font-size:24px;font-weight:800;margin:2px 0 10px}
+.path{background:var(--bg);border-radius:14px;padding:12px 14px;font-weight:600;font-size:15px;margin-bottom:10px}
+.path small{display:block;color:var(--acc);font-size:12px;font-weight:700;margin-bottom:2px}
+.why{color:var(--mute);font-size:15px;margin:0 0 14px}
+.opts{display:grid;gap:8px}
+.opts button{min-height:52px;border-radius:14px;background:var(--card2);text-align:left;padding:10px 14px;font-weight:600;font-size:15px}
+.opts button.sel{outline:2px solid var(--ink)}
+.fix{border-radius:14px;padding:14px;font-size:15px;margin-top:12px}
+.fix.s1{background:rgba(255,194,71,.12)}.fix.s2{background:rgba(255,90,110,.14)}
+.fix b{display:block;margin-bottom:4px}
+.nav2{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div id="shBody"></div>
+  <div class="nav2"><button class="pill" id="shX">Đóng</button><button class="pill acc" id="shN">Mục tiếp</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='icheck-sec-v1';
+const blank=()=>({a:{},cpu:null,fps:null,hist:[]});
+let S=blank();
+
+/* ---------- 15 security checks ---------- */
+const C=[
+ {g:'Cài đặt lạ trong máy',id:'prof',n:'Hồ sơ cấu hình / Quản lý thiết bị',p:'Cài đặt › Cài đặt chung › VPN & Quản lý thiết bị',
+  w:'Đây là đường lây mã độc phổ biến nhất trên iPhone. Hồ sơ lạ có thể xem lưu lượng mạng, ép cài app, đổi cài đặt. Bình thường mục này trống, hoặc chỉ có VPN bạn tự cài.',
+  o:[['Trống, không có hồ sơ nào',0],['Có hồ sơ của công ty / trường mà tôi biết',0],['Có hồ sơ lạ, tôi không nhớ đã cài',2,'Chạm vào hồ sơ › Xoá hồ sơ. Nếu không xoá được (máy bị khoá quản lý từ xa), mang ra trung tâm bảo hành Apple.']]},
+ {g:'Cài đặt lạ trong máy',id:'ent',n:'App cài ngoài App Store',p:'Cài đặt › Cài đặt chung › VPN & Quản lý thiết bị › mục “Ứng dụng doanh nghiệp”',
+  w:'App cài bằng chứng chỉ doanh nghiệp không qua Apple kiểm duyệt. Hay gặp ở app hack game, app xem phim lậu, app “tăng tốc”, app đầu tư lạ người khác gửi link.',
+  o:[['Không có mục này',0],['Có, tôi biết rõ app đó',1,'App ngoài App Store không được Apple kiểm duyệt. Nếu không thật sự cần, xoá app rồi xoá luôn chứng chỉ.'],['Có, tôi không nhận ra',2,'Xoá app đó và chứng chỉ của nó ngay, rồi đổi mật khẩu Apple ID và mật khẩu ngân hàng.']]},
+ {g:'Cài đặt lạ trong máy',id:'jb',n:'Dấu hiệu jailbreak',p:'Vuốt sang trái tới Thư viện ứng dụng, gõ tìm: Cydia, Sileo, Zebra, TrollStore, Dopamine, palera1n, unc0ver',
+  w:'Máy đã jailbreak mất lớp bảo vệ của iOS, rất dễ dính mã độc. Máy cũ mua lại hay gặp.',
+  o:[['Không thấy app nào',0],['Có một trong các app đó',2,'Máy đã bị jailbreak. Cách sạch nhất: sao lưu ảnh, danh bạ, rồi cắm máy tính, khôi phục iPhone bằng iTunes hoặc Finder.']]},
+ {g:'Cài đặt lạ trong máy',id:'proxy',n:'Proxy và VPN lạ',p:'Cài đặt › Wi‑Fi › chạm (i) cạnh mạng đang dùng › Proxy HTTP',
+  w:'Proxy hoặc VPN lạ có thể đọc dữ liệu bạn gửi đi. Proxy HTTP bình thường là “Tắt”. Xem thêm danh sách VPN trong VPN & Quản lý thiết bị.',
+  o:[['Proxy tắt, không có VPN lạ',0],['Proxy đang bật, hoặc có VPN tôi không biết',2,'Đặt Proxy về Tắt, xoá VPN lạ, rồi đổi mật khẩu các tài khoản quan trọng.']]},
+ {g:'Cài đặt lạ trong máy',id:'kb',n:'Bàn phím bên thứ ba',p:'Cài đặt › Cài đặt chung › Bàn phím › Bàn phím',
+  w:'Bàn phím được “Cho phép truy cập đầy đủ” có thể gửi mọi chữ bạn gõ ra ngoài, kể cả mật khẩu.',
+  o:[['Chỉ có bàn phím của Apple',0],['Có bàn phím quen (Laban Key, Gboard…)',0],['Có bàn phím lạ',2,'Vuốt sang trái bàn phím đó › Xoá, rồi gỡ app của nó.']]},
+ {g:'Tài khoản & theo dõi',id:'dev',n:'Thiết bị đăng nhập Apple ID',p:'Cài đặt › [tên bạn] › kéo xuống danh sách thiết bị',
+  w:'Mọi máy trong danh sách đều xem được iCloud của bạn: ảnh, tin nhắn, danh bạ, vị trí.',
+  o:[['Toàn máy của tôi',0],['Có máy lạ',2,'Chạm vào máy lạ › Xoá khỏi tài khoản, rồi đổi mật khẩu Apple ID ngay.']]},
+ {g:'Tài khoản & theo dõi',id:'tfa',n:'Xác thực hai yếu tố',p:'Cài đặt › [tên bạn] › Đăng nhập & Bảo mật',
+  w:'Phải là “Bật”. Không có nó, ai biết mật khẩu là vào được iCloud của bạn.',
+  o:[['Đã bật',0],['Chưa bật',1,'Bật xác thực hai yếu tố ngay trong màn hình đó.']]},
+ {g:'Tài khoản & theo dõi',id:'safe',n:'Chia sẻ vị trí và quyền truy cập',p:'Cài đặt › Quyền riêng tư & Bảo mật › Kiểm tra an toàn › Quản lý chia sẻ & truy cập',
+  w:'Xem ai đang thấy vị trí, ảnh, ghi chú của bạn. Bị người quen theo dõi kiểu này phổ biến hơn nhiều so với virus.',
+  o:[['Không có ai lạ',0],['Có người tôi không muốn chia sẻ',2,'Dùng ngay Kiểm tra an toàn để dừng chia sẻ với người đó.']]},
+ {g:'Tài khoản & theo dõi',id:'priv',n:'App lén dùng micro, camera, vị trí',p:'Cài đặt › Quyền riêng tư & Bảo mật › Báo cáo quyền riêng tư của ứng dụng',
+  w:'Báo cáo cho biết app nào mở micro, camera, vị trí lúc nào (nếu chưa bật thì bật lên, vài ngày sau xem lại). Chấm xanh lá (camera) hoặc cam (micro) góc trên màn hình lúc bạn không dùng là bất thường.',
+  o:[['Không thấy gì lạ',0],['Có app truy cập lúc tôi không dùng',2,'Thu hồi quyền của app đó trong Quyền riêng tư & Bảo mật › Micro / Camera / Định vị, hoặc xoá app.']]},
+ {g:'Lừa đảo giả virus',id:'cal',n:'Lịch spam “máy bị nhiễm virus”',p:'Cài đặt › Ứng dụng › Lịch › Tài khoản (iOS 17 trở xuống: Cài đặt › Lịch › Tài khoản)',
+  w:'Mục “Lịch đã đăng ký” lạ sẽ bắn thông báo kiểu “Máy bạn nhiễm virus”, “Bạn đã trúng thưởng”. Đó là lừa đảo để bạn bấm link, không phải virus thật.',
+  o:[['Không có lịch lạ',0],['Có lịch lạ hoặc sự kiện lừa đảo',1,'Chạm vào lịch lạ › Xoá tài khoản. Không bấm link trong các sự kiện đó.']]},
+ {g:'Lừa đảo giả virus',id:'web',n:'Trang web gửi thông báo',p:'Cài đặt › Thông báo, kéo xuống xem tên các trang web',
+  w:'Trang web lừa bạn bấm “Cho phép” rồi gửi thông báo giả virus, quảng cáo bậy.',
+  o:[['Không có trang web lạ',0],['Có trang web lạ gửi thông báo',1,'Chạm vào trang web đó › tắt Cho phép thông báo. Rồi vào Cài đặt › Ứng dụng › Safari › Xoá lịch sử và dữ liệu trang web.']]},
+ {g:'Máy chạy bất thường',id:'bat',n:'App lạ tốn pin, chạy nền',p:'Cài đặt › Pin › Mức sử dụng pin theo ứng dụng, chạm để xem thời gian chạy nền',
+  w:'App ít dùng mà tốn nhiều pin, hoặc chạy nền hàng giờ, là dấu hiệu bất thường.',
+  o:[['Bình thường',0],['Có app lạ tốn pin hoặc chạy nền nhiều',1,'Tắt làm mới trong nền cho app đó (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền), hoặc xoá app.']]},
+ {g:'Máy chạy bất thường',id:'data',n:'Nóng máy, tốn dữ liệu lúc không dùng',p:'Để máy nghỉ 30 phút, rồi xem Cài đặt › Di động › danh sách app dùng dữ liệu',
+  w:'Máy để yên mà vẫn nóng, hoặc có app lạ dùng nhiều 4G/5G, là đáng ngờ.',
+  o:[['Không',0],['Có',1,'Xem app nào đứng đầu danh sách dữ liệu, gỡ nếu lạ. Khởi động lại máy và đo lại ở tab Hiệu năng.']]},
+ {g:'Lớp bảo vệ',id:'upd',n:'Phiên bản iOS',p:'Cài đặt › Cài đặt chung › Cập nhật phần mềm',
+  w:'iOS cũ còn lỗ hổng mà mã độc lợi dụng. Mỗi bản cập nhật Apple đều vá lỗ hổng.',
+  o:[['Đã là bản mới nhất',0],['Còn bản cập nhật chưa cài',1,'Cập nhật iOS, rồi bật Cập nhật tự động trong cùng màn hình.']]},
+ {g:'Lớp bảo vệ',id:'pin',n:'Mật mã màn hình',p:'Cài đặt › Face ID & Mật mã',
+  w:'Máy không khoá thì ai cầm cũng cài được hồ sơ, app, xem được dữ liệu.',
+  o:[['Có mật mã 6 số trở lên',0],['Không có, hoặc chỉ 4 số',1,'Đặt mật mã 6 số, hoặc mật mã chữ và số.']]}
+];
+const risk=id=>{const a=S.a[id];if(a===undefined)return null;const c=C.find(x=>x.id===id);return c.o[a]?c.o[a][1]:null};
+const RL=['An toàn','Chú ý','Nguy hiểm'];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function tally(){const r=C.map(c=>risk(c.id));return{done:r.filter(x=>x!==null).length,s0:r.filter(x=>x===0).length,s1:r.filter(x=>x===1).length,s2:r.filter(x=>x===2).length}}
+function perfRisk(){let w=0;if(S.cpu)w=Math.max(w,S.cpu.r);if(S.fps)w=Math.max(w,S.fps.r);return w}
+function overall(){
+ const t=tally();if(!t.done&&!S.cpu&&!S.fps)return{n:'Chưa quét',r:-1};
+ const p=perfRisk();
+ if(t.s2)return{n:`Nguy hiểm · ${t.s2} mục`,r:2};
+ if(t.s1||p)return{n:`Cần chú ý · ${t.s1+(p?1:0)} mục`,r:1};
+ return t.done===C.length?{n:'Máy sạch',r:0}:{n:'Chưa thấy vấn đề',r:0};
+}
+
+/* ---------- device ---------- */
+const ua=navigator.userAgent,osm=ua.match(/OS (\d+)[_.](\d+)/);
+const isIOS=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const osTxt=osm?`iOS ${osm[1]}.${osm[2]}`:(isIOS?'iOS':'Không phải iPhone');
+
+/* ---------- home ---------- */
+const COL=[['#2fbf83','#0f6b49'],['#ffb547','#a8641a'],['#ff5a6e','#9e2338']];
+const MARK=['<path d="M46 70 l10 10 l20 -22" fill="none" stroke="#3ddc97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
+ '<path d="M60 52 v22" stroke="#ffc247" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="88" r="4.5" fill="#ffc247"/>',
+ '<path d="M48 58 l24 24 M72 58 l-24 24" stroke="#ff5a6e" stroke-width="7" stroke-linecap="round"/>'];
+function renderHome(){
+ const t=tally(),o=overall(),pct=Math.round(t.done/C.length*100);
+ $('#verdict').textContent=o.n;
+ $('#vSub').textContent=`${t.done}/${C.length} mục đã quét · ${osTxt}`;
+ const col=o.r<0?['#ff5a6e','#b8324a']:COL[o.r];
+ $('#hero').style.setProperty('--h1',col[0]);$('#hero').style.setProperty('--h2',col[1]);
+ $('#heroMark').innerHTML=o.r<0?'':MARK[o.r];
+ $('#homeBar').style.width=pct+'%';$('#ringArc').setAttribute('stroke-dasharray',`${pct} 100`);$('#ringTxt').textContent=pct+'%';
+ $('#doneTxt').textContent=`${t.done} mục đã quét`;$('#totalTxt').textContent=`${C.length} mục`;
+ const sp=[['Nguy hiểm',t.s2,'var(--bad)'],['Chú ý',t.s1,'var(--warn)'],['An toàn',t.s0,'var(--ok)'],
+  ['CPU',S.cpu?S.cpu.max:'–',''],['Độ mượt',S.fps?S.fps.fps+' fps':'–',''],['Khựng',S.fps?S.fps.jank+'%':'–','']];
+ $('#specs').innerHTML=sp.map(([a,b,c])=>`<div><small>${a}</small><b style="color:${c||'inherit'}">${esc(b)}</b></div>`).join('');
+ if(!queue.length&&!busy){$('#mpT').textContent=o.r<0?'Sẵn sàng quét':o.n;$('#mpS').textContent=`${t.done}/${C.length} mục · bấm phát để quét tiếp`}
+ $('#mpPg').style.width=pct+'%';
+}
+
+/* ---------- tabs ---------- */
+function show(v){
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ if(v==='report')renderReport();scrollTo(0,0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+/* ---------- security list ---------- */
+function renderSec(){
+ let g='',h='';
+ C.forEach((c,i)=>{const r=risk(c.id);if(c.g!==g){g=c.g;h+=`<div class="grp">${g}</div>`}
+  h+=`<button class="row" data-c="${c.id}"><span class="art ${r===null?'':'s'+r}">${r===0?'✓':r===2?'!':r===1?'?':i+1}</span><span class="tx"><b>${c.n}</b><small>${esc(c.p.split(' › ').slice(-1)[0])}</small></span><span class="st ${r===null?'':'s'+r}">${r===null?'Chưa quét':RL[r]}</span></button>`});
+ $('#secList').innerHTML=h;
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{queue=[];open(b.dataset.c)});
+}
+
+/* ---------- sheet ---------- */
+let cur=null,queue=[],busy=false;
+function open(id){
+ cur=id;const c=C.find(x=>x.id===id),i=C.indexOf(c),a=S.a[id];
+ $('#shBody').innerHTML=`<div class="k">Mục ${i+1}/${C.length} · ${c.g}</div><h3>${c.n}</h3>
+ <div class="path"><small>Mở theo đường này</small>${esc(c.p)}</div><p class="why">${c.w}</p>
+ <div class="opts">${c.o.map((o,k)=>`<button data-o="${k}" class="${a===k?'sel':''}">${o[0]}</button>`).join('')}</div><div id="fixBox"></div>`;
+ showFix(c,a);
+ document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const k=+b.dataset.o;S.a[id]=k;save();document.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('sel',x===b));showFix(c,k);renderAll();if(!c.o[k][1])setTimeout(()=>{if(cur===id)queue.length?next():close()},450)});
+ $('#shN').textContent=queue.length?'Mục tiếp':'Xong';
+ $('#scrim').style.display='block';requestAnimationFrame(()=>$('#sheet').classList.add('on'));
+ $('#mini').classList.add('playing');$('#mpT').textContent='Đang quét: '+c.n;$('#mpS').textContent=queue.length?`Còn ${queue.length} mục sau mục này`:'Mục cuối';
+}
+function showFix(c,k){const o=c.o[k];$('#fixBox').innerHTML=o&&o[1]?`<div class="fix s${o[1]}"><b>${o[1]===2?'Nguy hiểm, nên xử lý ngay':'Nên xử lý'}</b>${o[2]}</div>`:''}
+function close(){$('#sheet').classList.remove('on');$('#scrim').style.display='none';cur=null;$('#mini').classList.remove('playing');renderAll()}
+function next(){if(!cur)return;if(queue.length){const n=queue.shift();open(n)}else{close();show('report')}}
+$('#shN').onclick=next;
+$('#shX').onclick=()=>{queue=[];close()};
+$('#scrim').onclick=()=>{queue=[];close()};
+function runAll(){queue=C.map(c=>c.id).filter(id=>S.a[id]===undefined);if(!queue.length)queue=C.map(c=>c.id);open(queue.shift())}
+$('#playAll').onclick=runAll;$('#playAll2').onclick=runAll;$('#mpBtn').onclick=runAll;
+$('#resetS').onclick=()=>{S.a={};save();renderAll()};
+
+/* ---------- CPU test (worker) ---------- */
+const ROUNDS=8;
+function drawCpu(arr){
+ const mx=Math.max(1,...arr);
+ $('#cpuBars').innerHTML=Array.from({length:ROUNDS},(_,i)=>{const v=arr[i];const dip=v!==undefined&&v<mx*.8;return`<div><i class="${v===undefined?'':dip?'dip':'on'}" style="height:${v===undefined?4:Math.max(6,v/mx*100)}%"></i><span>${i+1}</span></div>`}).join('');
+}
+function cpuVerdict(r){
+ const msg=[
+  `Ổn định. Các vòng chênh nhau ${r.drop}%, máy không bị bóp hiệu năng.`,
+  `Tụt ${r.drop}% sau khi chạy nặng. Máy bị bóp nhẹ khi nóng: có thể do pin đã chai, ốp quá dày, hoặc có app chạy ngầm. Đóng hết app rồi đo lại.`,
+  `Tụt mạnh ${r.drop}%. Máy bị bóp hiệu năng rõ rệt. Kiểm tra Cài đặt › Pin › Tình trạng pin xem có dòng “Quản lý hiệu năng” không, và xem mục “App lạ tốn pin” bên tab Quét.`];
+ $('#cpuMax').textContent=r.max;$('#cpuLast').textContent=r.last;$('#cpuDrop').textContent=r.drop+'%';
+ $('#cpuRes').innerHTML=`<div class="res s${r.r}">${msg[r.r]}</div>`;
+ const h=S.hist.slice(-4).reverse();
+ $('#cpuHist').textContent=h.length>1?'Các lần đo trước: '+h.slice(1).map(x=>`${x.d}: ${x.max}`).join(' · '):'Đo lại vào hôm khác để so sánh: điểm cao nhất tụt nhiều so với lần trước là dấu hiệu máy yếu đi.';
+}
+const WSRC=`onmessage=e=>{const R=e.data;for(let r=0;r<R;r++){const t=performance.now();let n=0,x=0;while(performance.now()-t<700){for(let i=1;i<20000;i++){x+=Math.sqrt(i)*Math.sin(i)}const a=new Float64Array(400);for(let i=0;i<400;i++)a[i]=Math.random();a.sort();n++}postMessage({r,n,x})}postMessage({done:1})}`;
+$('#cpuGo').onclick=()=>{
+ if(busy)return;busy=true;const btn=$('#cpuGo');btn.textContent='Đang đo…';btn.disabled=true;
+ const arr=[];drawCpu(arr);$('#cpuRes').innerHTML='';$('#mini').classList.add('playing');$('#mpT').textContent='Đang đo CPU';$('#mpS').textContent='Khoảng 6 giây';
+ const done=()=>{
+  busy=false;btn.textContent='Đo lại';btn.disabled=false;$('#mini').classList.remove('playing');
+  const max=Math.max(...arr),last=arr[arr.length-1],drop=Math.max(0,Math.round((1-Math.min(...arr.slice(-3))/max)*100));
+  const r={max,last,drop,r:drop>=35?2:drop>=18?1:0};S.cpu=r;const d=new Date();S.hist.push({d:`${d.getDate()}/${d.getMonth()+1}`,max});S.hist=S.hist.slice(-10);save();cpuVerdict(r);renderAll();
+ };
+ let w=null;
+ try{w=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'})))}catch(e){w=null}
+ if(w){w.onmessage=e=>{if(e.data.done){w.terminate();done();return}arr.push(e.data.n);drawCpu(arr);$('#mpPg').style.width=(arr.length/ROUNDS*100)+'%'};w.onerror=()=>{w.terminate();fallback()};w.postMessage(ROUNDS)}else fallback();
+ function fallback(){arr.length=0;let r=0;const step=()=>{const t=performance.now();let n=0,x=0;while(performance.now()-t<500){for(let i=1;i<20000;i++)x+=Math.sqrt(i)*Math.sin(i);n++}arr.push(n);drawCpu(arr);if(++r<ROUNDS)setTimeout(step,30);else done()};setTimeout(step,50)}
+};
+
+/* ---------- smoothness test ---------- */
+$('#fpsGo').onclick=()=>{
+ if(busy)return;busy=true;const btn=$('#fpsGo');btn.textContent='Đang đo… để yên máy';btn.disabled=true;
+ $('#fpsRes').innerHTML='';$('#mini').classList.add('playing');$('#mpT').textContent='Đang đo độ mượt';$('#mpS').textContent='5 giây, đừng chạm màn hình';
+ const run=$('#runner'),tw=$('.track').clientWidth-40,T=5000,iv=[];let t0=null,prev=null;
+ const f=ts=>{if(t0===null){t0=prev=ts}else{iv.push(ts-prev);prev=ts}
+  const el=ts-t0,ph=(el/1200)%2;run.style.transform=`translateX(${(ph<1?ph:2-ph)*tw}px)`;$('#mpPg').style.width=Math.min(100,el/T*100)+'%';
+  if(el<T)requestAnimationFrame(f);else end()};
+ requestAnimationFrame(f);
+ function end(){
+  busy=false;btn.textContent='Đo lại';btn.disabled=false;$('#mini').classList.remove('playing');
+  const s=[...iv].sort((a,b)=>a-b),med=s[Math.floor(s.length/2)]||16.7;
+  const fps=Math.round(1000/(iv.reduce((a,b)=>a+b,0)/iv.length));
+  const jank=Math.round(iv.filter(x=>x>med*1.8).length/iv.length*1000)/10;
+  const fr=Math.round(Math.max(...iv));
+  const r=(fps<45||jank>8||fr>250)?2:(fps<55||jank>3||fr>100)?1:0;
+  S.fps={fps,jank,fr,r};save();
+  $('#fps').textContent=fps;$('#jank').textContent=jank+'%';$('#freeze').textContent=fr+' ms';
+  const msg=[`Mượt. ${fps} khung hình/giây, gần như không khựng.`,
+   `Hơi giật: ${jank}% khung bị khựng, lâu nhất ${fr} ms. Đóng bớt app, tắt Chế độ nguồn điện thấp rồi đo lại. Vẫn giật thì xem các mục ở nhóm “Máy chạy bất thường”.`,
+   `Giật rõ: chỉ ${fps} khung hình/giây, khựng lâu nhất ${fr} ms. Có thể máy đang quá tải vì app chạy ngầm, máy quá nóng, hoặc bộ nhớ gần đầy (Cài đặt › Cài đặt chung › Dung lượng iPhone).`];
+  $('#fpsRes').innerHTML=`<div class="res s${r}">${msg[r]}</div><p class="hist">Lưu ý: Safari giới hạn ở 60 khung hình/giây, kể cả trên máy màn 120 Hz.</p>`;
+  renderAll();
+ }
+};
+
+/* ---------- report ---------- */
+function issues(){
+ const L=[];C.forEach(c=>{const a=S.a[c.id];if(a===undefined)return;const o=c.o[a];if(o[1])L.push({r:o[1],n:c.n,f:o[2]})});
+ if(S.cpu&&S.cpu.r)L.push({r:S.cpu.r,n:`CPU tụt ${S.cpu.drop}% khi chạy nặng`,f:'Máy bị bóp hiệu năng. Xem tình trạng pin, đóng app chạy ngầm, đo lại khi máy nguội.'});
+ if(S.fps&&S.fps.r)L.push({r:S.fps.r,n:`Màn hình giật: ${S.fps.fps} fps, khựng ${S.fps.jank}%`,f:'Đóng bớt app, khởi động lại máy, giải phóng dung lượng rồi đo lại.'});
+ return L.sort((a,b)=>b.r-a.r);
+}
+function reportText(){
+ const d=new Date(),t=tally(),o=overall(),L=['KẾT QUẢ QUÉT iPHONE – iCheck',`Ngày: ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()} · ${osTxt}`,`Đánh giá: ${o.n}`,`Đã quét ${t.done}/${C.length} mục: ${t.s2} nguy hiểm, ${t.s1} chú ý, ${t.s0} an toàn`];
+ if(S.cpu)L.push(`CPU: cao nhất ${S.cpu.max}, tụt ${S.cpu.drop}%`);
+ if(S.fps)L.push(`Độ mượt: ${S.fps.fps} fps, khựng ${S.fps.jank}%, lâu nhất ${S.fps.fr} ms`);
+ L.push('');C.forEach(c=>{const r=risk(c.id);L.push(`${r===null?'·':r===0?'✓':'✗'} ${c.n}: ${r===null?'chưa quét':RL[r]}`)});
+ const is=issues();if(is.length){L.push('','CẦN XỬ LÝ:');is.forEach(x=>L.push(`- ${x.n}: ${x.f}`))}
+ return L.join('\n');
+}
+function renderReport(){
+ const o=overall();$('#repV').textContent=o.n;$('#repV').style.color=o.r<0?'inherit':['var(--ok)','var(--warn)','var(--bad)'][o.r];
+ const is=issues();
+ $('#repList').innerHTML=is.length?is.map(x=>`<div class="iss s${x.r}"><b>${esc(x.n)}</b><p>${esc(x.f)}</p></div>`).join(''):`<div class="iss"><b>${o.r<0?'Chưa có kết quả':'Chưa phát hiện vấn đề'}</b><p>${o.r<0?'Bấm phát ở Tổng quan để bắt đầu quét.':'Các mục đã quét đều ổn. Quét hết 15 mục và đo hiệu năng để chắc chắn.'}</p></div>`;
+ $('#repTxt').textContent=reportText();
+}
+$('#copyRep').onclick=async()=>{const t=reportText(),b=$('#copyRep');try{await navigator.clipboard.writeText(t);b.textContent='Đã chép ✓'}catch(e){const r=document.createRange();r.selectNodeContents($('#repTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Đã chọn, bấm Sao chép'}setTimeout(()=>b.textContent='Chép báo cáo',2000)};
+let armed=false;
+$('#resetAll').onclick=()=>{const b=$('#resetAll');if(!armed){armed=true;b.textContent='Bấm lần nữa để xoá';setTimeout(()=>{armed=false;b.textContent='Xoá kết quả'},3000);return}
+ const h=S.hist;S=blank();S.hist=h;save();armed=false;b.textContent='Xoá kết quả';resetPerfUI();renderAll();renderReport()};
+
+/* ---------- boot ---------- */
+function resetPerfUI(){drawCpu(S.cpu?[]:[]);['#cpuMax','#cpuLast','#cpuDrop','#fps','#jank','#freeze'].forEach(s=>$(s).textContent='–');$('#cpuRes').innerHTML='';$('#fpsRes').innerHTML=''}
+function renderAll(){renderHome();renderSec();if($('#v-report').classList.contains('on'))renderReport()}
+function start(d){
+ if(d&&d.a)S=Object.assign(blank(),d);else{try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)S=Object.assign(blank(),x)}catch(e){}}
+ const n=new Date();$('#today').textContent=`${n.getDate()}/${n.getMonth()+1}/${n.getFullYear()}`;
+ resetPerfUI();
+ if(S.cpu)cpuVerdict(S.cpu);
+ if(S.fps){$('#fps').textContent=S.fps.fps;$('#jank').textContent=S.fps.jank+'%';$('#freeze').textContent=S.fps.fr+' ms'}
+ renderAll();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>S);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})</script>
+</body>
+</html>
